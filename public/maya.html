@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maya’s Timeline</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800;900&display=swap">
+<link rel="stylesheet" href="/maya/maya.css">
+</head>
+<body>
+
+<div id="app" aria-live="off"></div>
+
+<script src="/maya/content.js"></script>
+<script src="/maya/shared.js"></script>
+<script>
+/* Offline game: Present mode for the board, and Play mode for one student on one device (homework, or when the network fails). */
+const app = document.getElementById('app');
+const $ = s => app.querySelector(s);
+
+/* ---------- state ---------- */
+let S = freshState();
+function freshState(){
+  return {screen:'home', name:'', lvl:0, i:0, items:[], score:0, streak:0, res:[[],[],[],[]], done:false, fixStep:0, fixPickOk:false, t0:0, built:[], bank:[], demo:0, shown:false};
+}
+let autoT = null;
+
+/* ---------- screens ---------- */
+function render(){
+  clearTimeout(autoT);
+  const f = {home, name:nameScreen, intro, q:question, end, present}[S.screen] || home;
+  app.innerHTML = `<div class="wrap${S.screen === 'present' ? ' present' : ''}">${f()}</div>`;
+  if (S.screen === 'q'){ S.t0 = performance.now(); }
+  if (S.screen === 'name'){ const i = $('#nm'); if (i){ i.value = S.name; i.focus(); } }
+}
+
+function home(){
+  const demo = {A:'f',B:'f',C:'f',D:'f',E:'f'};
+  return `
+  <div class="herorow">
+    ${maya('phone', 150)}
+    <div class="hero">
+      <p class="tag">10th grade · English</p>
+      <h1>Maya’s Timeline</h1>
+      <p class="q">When does it happen?</p>
+    </div>
+  </div>
+  <div class="stage">${tl({slots:demo})}</div>
+  <div class="choices">
+    <button class="card" data-act="present">
+      <span class="tag">Teacher · on the board</span>
+      <h2>Present</h2>
+      <p>Show Maya’s Friday one sentence at a time. The class says where it goes, then you reveal it.</p>
+    </button>
+    <button class="card primary" data-act="play">
+      <span class="tag">Students · on your own</span>
+      <h2>Play</h2>
+      <p>Four levels, four stories: Place it, Choose it, Fix it, Build it. Fast and correct answers score the most points.</p>
+    </button>
+  </div>`;
+}
+
+function nameScreen(){
+  return `
+  <div class="center">
+    <p class="tag">Before you play</p>
+    <form id="nameForm" class="actions" style="flex-direction:column;align-items:stretch;gap:14px">
+      <label class="big" for="nm">Type your name</label>
+      <input class="big" id="nm" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Your name">
+      <div class="actions"><button class="btn ghost" type="button" data-act="home">Back</button><span class="spacer"></span><button class="btn" type="submit">Start</button></div>
+    </form>
+  </div>`;
+}
+
+function intro(){
+  const L = LEVELS[S.lvl];
+  return `
+  <div class="center">
+    <div class="herorow">${maya(L.prop, 110)}<div class="hero"><p class="tag">Level ${S.lvl + 1} of ${LEVELS.length} · Story: ${esc(L.story)}</p>
+    <h1 class="lvl">${L.title}</h1></div></div>
+    <p class="how">${L.how}</p>
+    <p class="small">${L.n} questions · Faster correct answers get more points.</p>
+    <div class="actions"><button class="btn" data-act="startLevel" autofocus>Start level ${S.lvl + 1}</button><span class="small">Score so far: <b>${S.score}</b></span></div>
+  </div>`;
+}
+
+function bar(){
+  const L = LEVELS[S.lvl];
+  return `
+  <div class="bar">
+    <div class="left"><span class="chip solid">${esc(S.name)}</span><span class="chip">Level ${S.lvl + 1} · ${L.title}</span><span class="count">${S.i + 1} / ${S.items.length}</span><span class="storyline">Story: ${esc(L.story)}</span></div>
+    <div class="right"><span class="streak">Streak <b id="streak">${S.streak}</b></span><span class="score" id="score">${S.score}</span></div>
+  </div>
+  <div class="timer" id="timer" style="--dur:${L.limit}s"><span></span></div>`;
+}
+
+function question(){
+  const it = S.items[S.i], L = LEVELS[S.lvl];
+  S.fixStep = 0; S.fixPickOk = false;
+  const me = maya(L.prop, 72);
+  if (S.lvl === 0) return bar() + `
+    <div class="scene">${me}<div class="sentence" id="sent">${esc(it.s)}</div></div>
+    <div class="stage" id="stage">${tl({slots:ALL_GHOST, click:true})}</div>
+    <div class="fb" id="fb" aria-live="polite"><span class="hint">Tap the shape where this sentence goes.</span></div>`;
+  if (S.lvl === 1) return bar() + `
+    <div class="stage">${tl({slots:{[it.slot]:'f'}})}</div>
+    <div class="scene">${me}<div class="sentence">${esc(it.pre)}<span class="gap" id="gap">&nbsp;</span>${esc(it.post)}</div></div>
+    <div class="opts" id="opts">${shuffle(it.opts).map(o => `<button class="opt" data-act="choose" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+    <div class="fb" id="fb" aria-live="polite"></div>`;
+  if (S.lvl === 2) return bar() + `
+    <div class="stage">${tl({slots:{[it.slot]:'f'}})}</div>
+    <div class="scene">${me}<div class="sentence" id="fixs">${it.t.map((w, i) => `<button class="word" data-act="pick" data-i="${i}">${esc(w)}</button>`).join(' ')}</div></div>
+    <div class="opts" id="opts" hidden></div>
+    <div class="fb" id="fb" aria-live="polite"><span class="hint">Tap the verb that doesn’t match the timeline.</span></div>`;
+  S.built = []; S.bank = shuffle(it.tiles.map((t, i) => ({t, i})));
+  return bar() + `
+    <div class="stage">${tl({slots:{[it.slot]:'f'}})}</div>
+    <div class="scene">${me}<div class="strip" id="strip" style="flex:1;min-width:0"><span class="ph">Tap the words below to build the sentence.</span></div></div>
+    <div class="bank" id="bank">${S.bank.map(b => `<button class="tile" data-act="take" data-i="${b.i}">${esc(b.t)}</button>`).join('')}</div>
+    <div class="actions" id="buildActs"><button class="btn ghost" data-act="clear">Clear</button><span class="spacer"></span><button class="btn" data-act="check" id="check" disabled>Check</button></div>
+    <div class="fb" id="fb" aria-live="polite"></div>`;
+}
+
+function end(){
+  const best = Math.max(Number(lsGet('mt-best') || 0), S.score);
+  lsSet('mt-best', String(best));
+  return `
+  <div class="center">
+    <p class="tag">${esc(S.name)} · final score</p>
+    <div class="big">${S.score}</div>
+    <div class="rows">${LEVELS.map((L, k) => `<div class="row"><span>${k + 1}. ${L.title}</span><b>${S.res[k].filter(Boolean).length} / ${S.res[k].length} correct</b></div>`).join('')}</div>
+    <p class="how">Show your score to your teacher.</p>
+    <p class="small">Your best on this device: ${best}</p>
+    <div class="actions"><button class="btn" data-act="again">Play again</button><button class="btn ghost" data-act="home">Home</button></div>
+  </div>`;
+}
+
+function present(){
+  const n = DEMO.length, k = S.demo;
+  const dots = `<div class="dots" aria-hidden="true">${Array.from({length:n + 2}, (_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('')}</div>`;
+  const top = `<div class="bar"><div class="left"><button class="btn ghost" data-act="home">Exit</button></div><div class="right">${dots}</div></div>`;
+  if (k === 0) return top + `
+    <div class="scene">${maya('phone', 110)}<div class="sentence">When does it happen?</div></div>
+    <div class="stage">${tl({slots:ALL_GHOST})}</div>
+    <p class="caption">This is Maya. Every sentence about her has a place on the timeline. Let’s look at her Friday.</p>
+    <div class="actions"><span class="keys">Space or → to go on · ← to go back</span><span class="spacer"></span><button class="btn" data-act="pnext">Start</button></div>`;
+  if (k === n + 1) return top + `
+    <div class="sentence">Your turn.</div>
+    <ol class="steps"><li><b>1</b>Open the game and press <i>Play</i>.</li><li><b>2</b>Type your name.</li><li><b>3</b>Play four levels: Place it · Choose it · Fix it · Build it.</li><li><b>4</b>Fast and correct answers score the most points.</li></ol>
+    <div class="stage">${tl({slots:{A:'f',B:'f',C:'f',D:'f',E:'f'}, nums:Object.fromEntries(DEMO.map((d, j) => [d.a, j + 1]))})}</div>
+    <div class="actions"><button class="btn ghost" data-act="pback">Back</button><span class="spacer"></span><button class="btn" data-act="home">Finish</button></div>`;
+  const it = DEMO[k - 1];
+  const slots = {}, nums = {};
+  DEMO.forEach((d, j) => {
+    const placed = j < k - 1 || (j === k - 1 && S.shown);
+    slots[d.a] = placed ? (j === k - 1 ? 'f new' : 'f') : 'g';
+    if (placed) nums[d.a] = j + 1;
+  });
+  return top + `
+    <div class="scene">${maya('phone', 96)}<div class="sentence"><span class="small" style="font-size:.55em;vertical-align:middle;margin-right:.4em">${k}</span>${S.shown ? hl(it.s, it.clues) : esc(it.s)}</div></div>
+    <div class="stage">${tl({slots, nums})}</div>
+    <p class="caption">${S.shown ? 'It’s ' + SLOT[it.a].name + '.' : 'Where does it go?'}</p>
+    <div class="actions"><button class="btn ghost" data-act="pback">Back</button><span class="spacer"></span>${S.shown ? '<button class="btn" data-act="pnext">Next</button>' : '<button class="btn" data-act="pshow">Show</button>'}</div>`;
+}
+
+/* ---------- game logic ---------- */
+function startPlay(){ const name = S.name; S = freshState(); S.name = name; S.screen = 'intro'; render(); }
+function startLevel(){
+  const L = LEVELS[S.lvl];
+  S.items = shuffle(L.data).slice(0, L.n); S.i = 0; S.done = false; S.screen = 'q'; render();
+}
+function award(ok){
+  const L = LEVELS[S.lvl];
+  const t = $('#timer'); if (t) t.classList.add('stop');
+  const secs = (performance.now() - S.t0) / 1000;
+  let pts = 0;
+  if (ok){
+    S.streak++;
+    const speed = Math.max(0, Math.min(50, Math.round(50 * (1 - (secs - 3) / (L.limit - 3)))));
+    const streak = Math.min(S.streak - 1, 5) * 10;
+    pts = L.base + speed + streak;
+    S.score += pts;
+  } else S.streak = 0;
+  S.res[S.lvl].push(ok); S.done = true;
+  const sc = $('#score'); if (sc){ sc.textContent = S.score; sc.classList.remove('bump'); void sc.offsetWidth; if (ok) sc.classList.add('bump'); }
+  const st = $('#streak'); if (st) st.textContent = S.streak;
+  return pts;
+}
+function feedback(ok, pts, msg){
+  const fb = $('#fb');
+  fb.innerHTML = ok
+    ? `<span class="badge ok">✓ Correct</span><span class="pts">+${pts}</span><span class="msg">${msg}</span><button class="btn" data-act="next">Next</button>`
+    : `<span class="badge no">✗ Not quite</span><span class="msg">${msg}</span><button class="btn" data-act="next">Next</button>`;
+  const nb = fb.querySelector('[data-act="next"]'); if (nb) nb.focus({preventScroll:true});
+  if (ok) autoT = setTimeout(next, 2600);
+}
+function next(){
+  clearTimeout(autoT);
+  if (S.screen !== 'q') return;
+  S.i++; S.done = false;
+  if (S.i >= S.items.length){ S.lvl++; S.screen = S.lvl >= LEVELS.length ? 'end' : 'intro'; }
+  render();
+}
+
+function place(k){
+  if (S.done) return;
+  const it = S.items[S.i], ok = k === it.a;
+  const pts = award(ok);
+  const marks = ok ? {[k]:'✓'} : {[k]:'✗', [it.a]:'✓'};
+  const slots = Object.assign({}, ALL_GHOST, {[it.a]:'f new'});
+  $('#stage').innerHTML = tl({slots, marks});
+  $('#sent').innerHTML = hl(it.s, it.clues);
+  const clueTxt = it.clues.map(c => `<b>${esc(c)}</b>`).join(' · ');
+  feedback(ok, pts, ok ? `It’s ${SLOT[it.a].name}. Clues: ${clueTxt}` : `It’s ${SLOT[it.a].name}. Look at: ${clueTxt}`);
+}
+
+function choose(btn){
+  if (S.done) return;
+  const it = S.items[S.i], v = btn.dataset.v, ok = v === it.a;
+  const pts = award(ok);
+  app.querySelectorAll('.opt').forEach(b => { b.disabled = true; if (b.dataset.v === it.a) b.classList.add('right'); });
+  if (!ok) btn.classList.add('wrong');
+  const g = $('#gap'); g.textContent = it.a; g.classList.add('filled');
+  feedback(ok, pts, ok ? `The timeline shows ${SLOT[it.slot].name}.` : `The timeline shows ${SLOT[it.slot].name}, so: <b>${esc(it.a)}</b>.`);
+}
+
+function pick(i){
+  if (S.done || S.fixStep !== 0) return;
+  const it = S.items[S.i];
+  S.fixStep = 1; S.fixPickOk = i === it.err;
+  app.querySelectorAll('#fixs .word').forEach(w => {
+    w.disabled = true;
+    const k = Number(w.dataset.i);
+    if (k === it.err) w.classList.add('bad');
+    if (k === i && i !== it.err) w.classList.add('miss');
+  });
+  const opts = $('#opts');
+  opts.innerHTML = shuffle(it.opts).map(o => `<button class="opt" data-act="fix" data-v="${esc(o)}">${esc(o)}</button>`).join('');
+  opts.hidden = false;
+  $('#fb').innerHTML = S.fixPickOk
+    ? '<span class="msg"><b>Yes, that’s the wrong verb.</b> Now choose the right one.</span>'
+    : `<span class="msg">The wrong verb is <b>${esc(it.t[it.err])}</b>. Now choose the right one.</span>`;
+}
+function fixChoose(btn){
+  if (S.done || S.fixStep !== 1) return;
+  const it = S.items[S.i], v = btn.dataset.v, fixOk = v === it.a, ok = fixOk && S.fixPickOk;
+  const pts = award(ok);
+  app.querySelectorAll('#opts .opt').forEach(b => { b.disabled = true; if (b.dataset.v === it.a) b.classList.add('right'); });
+  if (!fixOk) btn.classList.add('wrong');
+  const w = app.querySelector(`#fixs .word[data-i="${it.err}"]`);
+  if (w){ w.textContent = it.a; w.classList.remove('bad'); w.classList.add('fixed'); }
+  const why = `The timeline shows ${SLOT[it.slot].name}, so: <b>${esc(it.a)}</b>.`;
+  feedback(ok, pts, ok ? why : (fixOk ? `Right fix, but you tapped the wrong word first. ${why}` : why));
+}
+
+function drawStrip(){
+  const it = S.items[S.i];
+  const strip = $('#strip');
+  strip.innerHTML = S.built.length
+    ? S.built.map((i, pos) => `<button class="tile" data-act="give" data-pos="${pos}">${esc(it.tiles[i])}</button>`).join('')
+    : '<span class="ph">Tap the words below to build the sentence.</span>';
+  app.querySelectorAll('#bank .tile').forEach(b => b.classList.toggle('used', S.built.includes(Number(b.dataset.i))));
+  const c = $('#check'); if (c) c.disabled = S.built.length < 2;
+}
+function check(){
+  if (S.done) return;
+  const it = S.items[S.i];
+  const said = norm(S.built.map(i => it.tiles[i]).join(' '));
+  const ok = it.ans.some(a => norm(a) === said);
+  const pts = award(ok);
+  app.querySelectorAll('#strip .tile, #bank .tile').forEach(b => b.disabled = true);
+  $('#buildActs').hidden = true;
+  const model = esc(it.ans[0]) + '.';
+  feedback(ok, pts, ok ? `It’s ${SLOT[it.slot].name}.` : `It’s ${SLOT[it.slot].name}. One answer: <b>${model}</b>`);
+}
+
+/* ---------- events ---------- */
+app.addEventListener('click', e => {
+  const slot = e.target.closest('.slot');
+  if (slot && S.screen === 'q' && S.lvl === 0){ place(slot.dataset.slot); return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'home'){ S = freshState(); render(); }
+  else if (act === 'play'){ S = freshState(); S.screen = 'name'; render(); }
+  else if (act === 'present'){ S = freshState(); S.screen = 'present'; render(); }
+  else if (act === 'startLevel') startLevel();
+  else if (act === 'next') next();
+  else if (act === 'choose') choose(b);
+  else if (act === 'pick') pick(Number(b.dataset.i));
+  else if (act === 'fix') fixChoose(b);
+  else if (act === 'take'){ if (!S.done){ const i = Number(b.dataset.i); if (!S.built.includes(i)){ S.built.push(i); drawStrip(); } } }
+  else if (act === 'give'){ if (!S.done){ S.built.splice(Number(b.dataset.pos), 1); drawStrip(); } }
+  else if (act === 'clear'){ if (!S.done){ S.built = []; drawStrip(); } }
+  else if (act === 'check') check();
+  else if (act === 'again') startPlay();
+  else if (act === 'pnext') presentStep(1);
+  else if (act === 'pback') presentStep(-1);
+  else if (act === 'pshow'){ S.shown = true; render(); }
+});
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const v = ($('#nm').value || '').trim().slice(0, 20);
+  S.name = v || 'Player';
+  startPlay();
+});
+app.addEventListener('keydown', e => {
+  const slot = e.target.closest && e.target.closest('.slot');
+  if (slot && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); place(slot.dataset.slot); }
+});
+document.addEventListener('keydown', e => {
+  if (S.screen !== 'present') return;
+  if (e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
+  if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter'){ e.preventDefault(); if (S.demo >= 1 && S.demo <= DEMO.length && !S.shown){ S.shown = true; render(); } else presentStep(1); }
+  else if (e.key === 'ArrowLeft'){ e.preventDefault(); presentStep(-1); }
+});
+function presentStep(d){
+  const max = DEMO.length + 1;
+  if (d > 0 && S.demo >= max) return;
+  if (d < 0 && S.demo <= 0) return;
+  S.demo += d;
+  S.shown = d < 0 && S.demo >= 1 && S.demo <= DEMO.length; // going back shows the revealed state
+  render();
+}
+
+
+render();
+</script>
+
+</body>
+</html>

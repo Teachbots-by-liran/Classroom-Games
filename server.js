@@ -123,10 +123,13 @@ app.get('/codenames', (req, res) => res.sendFile(path.join(__dirname, 'public', 
 app.get('/setup',     (req, res) => res.sendFile(path.join(__dirname, 'public', 'setup.html')));
 app.get('/spymaster', (req, res) => res.sendFile(path.join(__dirname, 'public', 'spymaster.html')));
 app.get('/jeopardy',  (req, res) => res.sendFile(path.join(__dirname, 'public', 'jeopardy.html')));
+app.get('/maya',      (req, res) => res.sendFile(path.join(__dirname, 'public', 'maya.html')));
+app.get('/maya/live', (req, res) => res.sendFile(path.join(__dirname, 'public', 'maya-host.html')));
+app.get('/play',      (req, res) => res.sendFile(path.join(__dirname, 'public', 'maya-play.html')));
 
 // Export for Vercel (serverless); listen directly when run locally.
 if (require.main === module) {
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     const ip = getLocalIP();
     console.log('\n  Codenames is running!\n');
     console.log(`  Projector:  http://localhost:${PORT}/setup`);
@@ -134,7 +137,9 @@ if (require.main === module) {
     console.log('  Open the Projector URL on the classroom computer to start a game.');
     console.log('  Spymasters will scan QR codes shown at game start.\n');
     console.log(`  Jeopardy:   http://localhost:${PORT}/jeopardy\n`);
+    console.log(`  Maya live:  http://localhost:${PORT}/maya/live  (students: http://${ip}:${PORT}/play)\n`);
   });
+  require('./maya-live').attach(server);
 }
 
 module.exports = app;

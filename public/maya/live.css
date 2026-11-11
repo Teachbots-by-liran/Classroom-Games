@@ -1,0 +1,56 @@
+/* Live game: the host screen (projector, read from the back of the room) and the phone screen (big tap targets, nothing extra). */
+
+/* ---------- host ---------- */
+.host .sentence{font-size:clamp(28px,4.2vw,56px);box-shadow:8px 8px 0 var(--ink)}
+.host .caption{flex:1 1 auto}
+.host .small{font-size:17px}
+.big-btn{font-size:24px;padding:14px 40px;min-height:60px}
+.answered{font:800 24px var(--body);font-variant-numeric:tabular-nums}
+.answered b{font:900 32px var(--display)}
+.secs{font:900 48px/1 var(--display);font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
+
+.joinbox{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:18px 26px;box-shadow:6px 6px 0 var(--ink)}
+.joinhow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.addr{font:800 clamp(26px,3.4vw,44px) var(--display);overflow-wrap:anywhere;margin-bottom:8px}
+.pin{font:900 clamp(72px,9vw,112px)/.95 var(--display);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.qr{background:#fff;padding:10px;border-radius:12px;line-height:0}
+.qr:empty{display:none}
+.qr img,.qr canvas{width:190px;height:190px}
+
+.players-head{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+.players-head h2{font:800 28px var(--display)}
+.count-big{font:900 40px var(--display);font-variant-numeric:tabular-nums}
+.names{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;flex:1}
+.name{font:700 22px var(--body);background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:6px 16px;cursor:pointer;display:inline-flex;gap:10px;align-items:center}
+.name span{color:var(--muted);font-size:16px}
+.name:hover{background:var(--tint);text-decoration:line-through}
+.name.away{border-style:dashed;color:var(--muted)}
+
+.board{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-top:3px solid var(--ink)}
+.host .lvl{font-size:clamp(56px,7vw,88px)}
+.board li{display:grid;grid-template-columns:90px 1fr auto;gap:16px;align-items:baseline;padding:12px 4px;border-bottom:2px solid var(--rule);font:800 clamp(26px,3.4vw,40px) var(--display)}
+.board li b{color:var(--accent-text);font-weight:900}
+.board .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board .sc{font-variant-numeric:tabular-nums}
+.board li:first-child{font-size:clamp(32px,4.2vw,52px)}
+
+body.offline .host::before{content:"Connection to the server lost. Reconnecting…";font-weight:800;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:10px}
+
+/* ---------- phone ---------- */
+.phone{max-width:520px;gap:14px}
+.phone .center{justify-content:flex-start;gap:14px;padding-top:8px}
+.phone .title{font:900 40px/1 var(--display);letter-spacing:-.02em;margin-bottom:6px;text-align:center}
+.phone .btn{min-height:58px;font-size:22px}
+.phone .sentence{font-size:24px;line-height:1.45;padding:14px 18px 16px;box-shadow:4px 4px 0 var(--ink)}
+.phone .stage{padding:4px}
+.phone .fb{justify-content:center;min-height:0}
+.phone .center .big{text-align:center}
+.phone .center .tag,.phone .center .how{text-align:center}
+.pbar{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--muted)}
+.pscore{font:900 28px var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+.pscore small{font:800 15px var(--body);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-right:6px}
+.hint{font:700 20px var(--body);text-align:center}
+.rank{font:700 22px var(--body);text-align:center}
+.me{font:900 44px/1.05 var(--display);text-align:center;overflow-wrap:anywhere}
+.problem{font-weight:700;border:2px dashed var(--ink);border-radius:12px;padding:10px 14px}
+.away{font-weight:800;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:10px;text-align:center}

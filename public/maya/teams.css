@@ -1,0 +1,45 @@
+/* Teams mode: projector only. Team scores along the bottom; after "Show answer" each team card is a big toggle. */
+.teamsmode{gap:14px}
+.teamsmode .stage{max-width:900px;width:100%;margin:0 auto}
+.teamsmode .sentence{font-size:clamp(26px,3.6vw,46px)}
+.teamsmode .opts .opt{display:flex;align-items:center;justify-content:center;cursor:default}
+.teamsmode .sentence .tile{font-size:.62em;display:inline-block;margin:4px 2px;cursor:default}
+.teamsmode .word{cursor:default;border-bottom:0}
+.boards{font:900 clamp(30px,3.6vw,44px) var(--display);text-transform:uppercase;letter-spacing:.04em}
+
+/* team badge: the team's shape in ink, its number on top */
+.tbadge{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;flex:none}
+.tbadge svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--ink)}
+.tbadge b{position:relative;font:900 17px var(--body);color:var(--paper);padding-top:3px}
+
+/* the score strip */
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:auto}
+.team{font:inherit;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;
+  background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:8px 12px;min-height:64px}
+.team .tbadge{grid-row:1 / span 2}
+.team .tn{font:800 18px var(--body);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team .ts{font:900 34px/1 var(--display);font-variant-numeric:tabular-nums;grid-row:1 / span 2;grid-column:3}
+.team .tm{font:900 15px var(--body);grid-column:2}
+.team:disabled{cursor:default}
+.teams.live .team{cursor:pointer;border-style:dashed}
+.teams.live .team:hover{background:var(--tint)}
+.team.right,.teams.live .team.right{background:var(--ink);color:var(--paper);border-style:solid}
+.team.right .tbadge svg{fill:var(--paper)}
+.team.right .tbadge b{color:var(--ink)}
+
+/* setup and the Teams screen */
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:28px}
+.sh{font:800 24px var(--display);margin:4px 0 10px}
+.trows{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.trow{display:flex;gap:10px;align-items:center}
+.tname{font:700 22px var(--body);padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink);flex:1;min-width:0}
+.tscore{font:900 30px var(--display);min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}
+.btn.sq{min-width:52px;padding:8px 0;font-size:22px}
+.picks{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.picks.row{flex-direction:row;flex-wrap:wrap}
+.pick{font:700 20px var(--body);display:flex;gap:12px;align-items:center;background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:left}
+.pick .small{font-size:15px;margin-left:auto;padding-left:10px}
+.pick .box{display:inline-grid;place-items:center;width:28px;height:28px;border:2px solid var(--ink);border-radius:6px;font-weight:900;flex:none}
+.pick.on .box{background:var(--ink);color:var(--paper)}
+.board .nm{display:flex;align-items:center;gap:14px}
+.board .tbadge b{color:var(--paper)}

@@ -52,6 +52,11 @@ function home(){
       <h2>Present</h2>
       <p>Show Maya’s Friday one sentence at a time. The class says where it goes, then you reveal it.</p>
     </button>
+    <button class="card" data-act="teams">
+      <span class="tag">Teams · whiteboards</span>
+      <h2>Teams</h2>
+      <p>Teams answer on whiteboards. You show the answer and click the teams that got it right.</p>
+    </button>
     <button class="card primary" data-act="play">
       <span class="tag">Students · on your own</span>
       <h2>Play</h2>
@@ -283,6 +288,7 @@ app.addEventListener('click', e => {
   if (act === 'home'){ S = freshState(); render(); }
   else if (act === 'play'){ S = freshState(); S.screen = 'name'; render(); }
   else if (act === 'present'){ S = freshState(); S.screen = 'present'; render(); }
+  else if (act === 'teams') location.href = '/maya/teams';
   else if (act === 'startLevel') startLevel();
   else if (act === 'next') next();
   else if (act === 'choose') choose(b);

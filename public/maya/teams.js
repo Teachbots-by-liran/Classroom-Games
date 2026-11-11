@@ -47,6 +47,7 @@ function save(){
 function start(){
   T.teams.forEach(t => { t.score = 0; });
   T.log = [];
+  T.resume = null;
   T.plan = [];
   for (const lvl of T.levels){
     const L = LEVELS[lvl];
@@ -121,8 +122,11 @@ const onward = label => `<button class="btn" data-act="pnext" data-main>${label}
 function present(){
   const slides = presentSlides(), k = Math.min(T.demo, slides.length - 1), sl = slides[k];
   const inPart = slides.filter(x => x.part === sl.part), at = inPart.indexOf(sl);
-  const dots = PARTS[sl.part] ? `<span class="chip">${PARTS[sl.part]}</span><div class="dots" aria-hidden="true">${inPart.map((x, j) => `<i class="${j <= at ? 'on' : ''}"></i>`).join('')}</div>` : '';
-  const top = `<div class="bar"><div class="left"><a class="btn ghost" href="/maya">Exit</a></div><div class="right">${dots}<button class="btn ghost" data-act="setup">Skip to the game</button></div></div>`;
+  // the part names are buttons: one click jumps to the start of that part
+  const parts = Object.keys(PARTS).map(n => `<button class="chip partjump${Number(n) === sl.part ? ' solid' : ''}" data-act="part" data-k="${n}">${PARTS[n]}</button>`).join('');
+  const dots = PARTS[sl.part] ? `<div class="dots" aria-hidden="true">${inPart.map((x, j) => `<i class="${j <= at ? 'on' : ''}"></i>`).join('')}</div>` : '';
+  const leave = T.resume ? '<button class="btn" data-act="resume">Back to the game</button>' : '<button class="btn ghost" data-act="setup">Skip to the game</button>';
+  const top = `<div class="bar"><div class="left"><a class="btn ghost" href="/maya">Exit</a>${parts}</div><div class="right">${dots}${leave}</div></div>`;
   if (sl.kind === 'start') return top + `
     <div class="sentence">When does it happen?</div>
     <div class="stage">${tl({slots:{}})}</div>
@@ -141,7 +145,7 @@ function present(){
     <div class="sentence">Your turn, in teams.</div>
     <ol class="steps"><li><b>1</b>Read the sentence on the board.</li><li><b>2</b>Write your team’s answer on your whiteboard.</li><li><b>3</b>Hold it up when you hear “Boards up!”</li><li><b>4</b>Every team that gets it right scores 1 point.</li></ol>
     <div class="stage">${tl({slots:ALL_FILLED, nums:SPOT_NUM})}</div>
-    <div class="actions"><button class="btn ghost" data-act="pback" data-back>Back</button><span class="spacer"></span><button class="btn" data-act="setup" data-main>Set up the teams</button></div>`;
+    <div class="actions"><button class="btn ghost" data-act="pback" data-back>Back</button><span class="spacer"></span>${T.resume ? '<button class="btn" data-act="resume" data-main>Back to the game</button>' : '<button class="btn" data-act="setup" data-main>Set up the teams</button>'}</div>`;
   // a story sentence: everything said so far stays on the timeline, numbered
   const i = sl.i, it = DEMO[i];
   const slots = {}, nums = {};
@@ -215,14 +219,14 @@ function topBar(){
   const p = T.plan[T.qi], L = LEVELS[p.lvl];
   const inLevel = T.plan.filter(x => x.lvl === p.lvl), n = inLevel.indexOf(p) + 1;
   return `<div class="bar"><div class="left"><span class="chip solid">Level ${p.lvl + 1} · ${L.title}</span><span class="count">${n} / ${inLevel.length}</span></div>
-    <div class="right">${undoButton()}<button class="btn ghost" data-act="teams">Teams</button><button class="btn ghost" data-act="finish">End game</button></div></div>`;
+    <div class="right">${undoButton()}<button class="btn ghost" data-act="topresent">Present</button><button class="btn ghost" data-act="teams">Teams</button><button class="btn ghost" data-act="finish">End game</button></div></div>`;
 }
 
 function intro(){
   const p = T.plan[T.qi], L = LEVELS[p.lvl];
   return `
   <div class="bar"><div class="left"><span class="chip">Level ${p.lvl + 1}</span></div>
-    <div class="right"><button class="btn ghost" data-act="teams">Teams</button><button class="btn big-btn" data-act="go" data-main>Start level ${p.lvl + 1}</button></div></div>
+    <div class="right"><button class="btn ghost" data-act="topresent">Present</button><button class="btn ghost" data-act="teams">Teams</button><button class="btn big-btn" data-act="go" data-main>Start level ${p.lvl + 1}</button></div></div>
   <div class="herorow">${maya(L.prop, 110)}<div class="hero"><p class="tag">Story: ${esc(L.story)}</p><h1 class="lvl">${L.title}</h1></div></div>
   <p class="how">${BOARD_TASK[p.lvl]}</p>
   <p class="small">Answer on your team’s whiteboard. Every team that gets it right scores 1 point.</p>
@@ -292,6 +296,17 @@ app.addEventListener('click', e => {
   else if (act === 'pshow'){ T.demoShown = true; save(); draw(); }
   else if (act === 'present'){ T.screen = 'present'; save(); draw(); }
   else if (act === 'setup'){ T.screen = 'setup'; save(); draw(); }
+  // Present in the middle of a game: the game waits, and "Back to the game" returns to the same question
+  else if (act === 'topresent'){ T.resume = T.screen; T.demo = 0; T.demoShown = false; T.screen = 'present'; save(); draw(); }
+  else if (act === 'resume'){
+    T.screen = T.resume || 'setup'; T.resume = null;
+    if (T.screen === 'q' && !T.shown) T.t0 = Date.now();   // the timer starts again from full
+    save(); draw();
+  }
+  else if (act === 'part'){
+    T.demo = presentSlides().findIndex(x => x.part === Number(b.dataset.k)); T.demoShown = false;
+    save(); draw();
+  }
   else if (act === 'undo') undo();
   else if (act === 'go') go('q');
   else if (act === 'show') show();

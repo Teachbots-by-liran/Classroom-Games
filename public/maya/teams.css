@@ -2,7 +2,11 @@
 .teamsmode{gap:14px}
 .teamsmode .stage{max-width:860px;width:100%;margin:0 auto}
 .teamsmode .stage.one{max-width:620px}
-.teamsmode.present .actions{margin-top:auto}   /* Back / Next stay in the same place on every Present slide */   /* levels 2–4 show only one shape, so the timeline can be smaller */
+.teamsmode.present .actions{margin-top:auto}
+.partjump{font-family:var(--body);background:transparent;color:var(--ink);cursor:pointer}
+.partjump.solid{background:var(--ink);color:var(--paper)}
+.partjump:hover{background:var(--tint)}
+.partjump.solid:hover{background:var(--ink)}   /* Back / Next stay in the same place on every Present slide */   /* levels 2–4 show only one shape, so the timeline can be smaller */
 .teamsmode .steps{gap:6px}
 .teamsmode .steps li{font-size:clamp(20px,2.2vw,26px)}
 .teamsmode .opts .opt{min-height:52px;padding:10px 12px}

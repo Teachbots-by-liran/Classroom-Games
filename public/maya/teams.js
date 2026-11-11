@@ -26,7 +26,7 @@ const BOARD_TASK = [
   'Write the sentence. One word is extra.'
 ];
 // Place it: the spots are numbered so a whiteboard answer is quick to write and check
-const SPOT_NUM = {A:'1', B:'2', D:'3', E:'4', C:'5'};
+const SPOT_NUM = {A:'1', B:'2', D:'3', E:'4', C:'5', G:'6', F:'7'};
 
 let T = Object.assign(fresh(), load());   // a game saved by an older version gets the newer fields
 let tick = 0;
@@ -118,7 +118,7 @@ function present(){
   if (k === n + 1) return top + `
     <div class="sentence">Your turn, in teams.</div>
     <ol class="steps"><li><b>1</b>Read the sentence on the board.</li><li><b>2</b>Write your team’s answer on your whiteboard.</li><li><b>3</b>Hold it up when you hear “Boards up!”</li><li><b>4</b>Every team that gets it right scores 1 point.</li></ol>
-    <div class="stage">${tl({slots:{A:'f',B:'f',C:'f',D:'f',E:'f'}, nums:SPOT_NUM})}</div>
+    <div class="stage">${tl({slots:ALL_FILLED, nums:SPOT_NUM})}</div>
     <div class="actions"><button class="btn ghost" data-act="pback" data-back>Back</button><span class="spacer"></span><button class="btn" data-act="setup" data-main>Set up the teams</button></div>`;
   const it = DEMO[k - 1];
   const slots = {}, nums = {};
@@ -215,17 +215,17 @@ function question(){
       <div class="stage">${tl({slots:shown ? Object.assign({}, ALL_GHOST, {[it.a]:'f new'}) : ALL_GHOST, nums})}</div>`;
   } else if (p.lvl === 1){
     const gap = shown ? `<span class="gap filled">${esc(it.a)}</span>` : '<span class="gap">&nbsp;</span>';
-    body = `<div class="stage">${tl({slots:{[it.slot]:'f'}})}</div>
+    body = `<div class="stage one">${tl({slots:{[it.slot]:'f'}})}</div>
       <div class="scene">${maya(LEVELS[1].prop, 84)}<div class="sentence">${esc(it.pre)}${gap}${esc(it.post)}</div></div>
       <div class="opts">${p.order.map(o => `<span class="opt${shown && o === it.a ? ' right' : ''}">${esc(o)}</span>`).join('')}</div>`;
   } else if (p.lvl === 2){
     const words = it.t.map((w, i) => i !== it.err ? esc(w) : shown ? `<span class="word bad">${esc(w)}</span> <span class="word fixed">${esc(it.a)}</span>` : esc(w)).join(' ');
     // no choices on screen: teams write the right verb themselves
-    body = `<div class="stage">${tl({slots:{[it.slot]:'f'}})}</div>
+    body = `<div class="stage one">${tl({slots:{[it.slot]:'f'}})}</div>
       <div class="scene">${maya(LEVELS[2].prop, 84)}<div class="sentence">${words}</div></div>`;
   } else {
     const also = it.ans.slice(1).map(a => esc(a) + '.').join(' · ');
-    body = `<div class="stage">${tl({slots:{[it.slot]:'f'}})}</div>
+    body = `<div class="stage one">${tl({slots:{[it.slot]:'f'}})}</div>
       <div class="scene">${maya(LEVELS[3].prop, 84)}<div class="sentence">${shown ? esc(it.ans[0]) + '.' : p.order.map(w => `<span class="tile">${esc(w)}</span>`).join(' ')}</div></div>
       ${shown && also ? `<p class="small">Also right: ${also}</p>` : ''}`;
   }

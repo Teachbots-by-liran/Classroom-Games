@@ -85,7 +85,7 @@ function ask(){
   save(); sendAll(); draw();
 }
 function answer(id, m){
-  if (G.phase !== 'question' || m.qi !== G.qi || G.q.answers[id] || !'ABCDE'.includes(m.slot) || m.slot.length !== 1) return;
+  if (G.phase !== 'question' || m.qi !== G.qi || G.q.answers[id] || !'ABCDEFG'.includes(m.slot) || m.slot.length !== 1) return;
   G.q.answers[id] = {slot:m.slot, secs:(Date.now() - G.q.t0) / 1000};
   save(); sendView(id);
   if (onlineIds().every(x => G.q.answers[x])) reveal(); else drawCount();
@@ -182,7 +182,7 @@ function drawCount(){
 function revealScreen(){
   const it = G.items[G.qi], c = G.last.counts;
   const nums = {};
-  for (const k of 'ABCDE') if (c[k] || k === it.a) nums[k] = (k === it.a ? '✓ ' : '') + (c[k] || 0);
+  for (const k of 'ABCDEFG') if (c[k] || k === it.a) nums[k] = (k === it.a ? '✓ ' : '') + (c[k] || 0);
   const right = Object.values(G.last.results).filter(r => r.ok).length;
   const label = isLast() ? 'Final scores' : (G.qi + 1) % LIVE.top5Every === 0 ? 'Top 5' : 'Next question';
   return `

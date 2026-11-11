@@ -16,7 +16,8 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.4;-webkit-font-smoothing:antialiased}
+html{scrollbar-gutter:stable}  /* a page right at the screen edge must not jump when a scrollbar comes and goes */
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.4;-webkit-font-smoothing:antialiased}
 #app{min-height:100%;display:flex;flex-direction:column;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 24px}
 .wrap{width:100%;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:18px;flex:1}
 h1,h2,h3,p{margin:0}
@@ -25,7 +26,7 @@ h1,h2,h3,p{margin:0}
 /* buttons */
 .btn{font:800 18px var(--body);border-radius:14px;padding:12px 22px;min-height:52px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink)}
-.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn:hover:not(:disabled){box-shadow:0 3px 0 var(--accent)}  /* a shadow, not a move: a moving button flickers under a resting mouse */
 .btn:disabled{opacity:.35;cursor:not-allowed}
 button:focus-visible,input:focus-visible,.slot:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -75,11 +76,20 @@ button:focus-visible,input:focus-visible,.slot:focus-visible{outline:3px solid v
 .slot:focus-visible{outline:none}
 .mark{font:900 30px var(--body);fill:var(--ink);text-anchor:middle}
 .num{font:900 24px var(--body);fill:var(--ink);text-anchor:middle}
+/* the lane under the line ("before another time"), NOW reaching into it, and the arrow inside "a point before another point" */
+.lane{stroke:var(--ghost-line);stroke-width:2;stroke-dasharray:2 8;stroke-linecap:round}
+.nowdrop{stroke:var(--ink);stroke-width:3;stroke-dasharray:6 6}
+.link{stroke:var(--ink);stroke-width:3}
+.linkhead{fill:var(--ink)}
+.link.g{stroke:var(--ghost-line);stroke-dasharray:6 5}
+.linkhead.g{fill:var(--ghost-line)}
 /* the student's own pick, before the answer is shown */
 .shape.p{fill:var(--tint);stroke:var(--ink);stroke-width:3}
 .shape.p.inner{fill:var(--card)}
 /* phone layout (TALL in shared.js): the drawing is scaled down a lot, so lines and type are thicker */
 .tall .axis{stroke-width:8}
+.tall .lane{stroke-width:5;stroke-dasharray:2 18}
+.tall .nowdrop,.tall .link{stroke-width:7}
 .tall .lab{font-size:44px;letter-spacing:5px}
 .tall .cline{stroke-width:6;stroke-dasharray:1 18}
 .tall .shape.g{stroke-width:5;stroke-dasharray:12 9}
@@ -115,6 +125,7 @@ button:focus-visible,input:focus-visible,.slot:focus-visible{outline:3px solid v
 .fb .msg{flex:1 1 260px;min-width:0}
 
 /* home */
+.home-stage{max-width:820px;width:100%;margin:0 auto}
 .hero{display:flex;flex-direction:column;gap:10px;padding-top:8px}
 .hero h1{font:900 clamp(46px,9vw,112px)/.9 var(--display);letter-spacing:-.03em}
 .hero .q{font:800 clamp(20px,2.6vw,30px) var(--display);color:var(--muted)}
@@ -125,7 +136,7 @@ button:focus-visible,input:focus-visible,.slot:focus-visible{outline:3px solid v
 .card.primary{background:var(--ink);color:var(--paper);box-shadow:6px 6px 0 var(--accent)}
 .card.primary p{color:#d8cfc3}
 .card.primary .tag{color:var(--accent)}
-.card:hover{transform:translateY(-2px)}
+.card:hover{box-shadow:0 4px 0 var(--accent)}
 
 /* forms & intros */
 .center{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:760px;width:100%;margin:0 auto}

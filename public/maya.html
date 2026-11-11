@@ -35,7 +35,7 @@ function render(){
 }
 
 function home(){
-  const demo = {A:'f',B:'f',C:'f',D:'f',E:'f'};
+  const demo = ALL_FILLED;
   return `
   <div class="herorow">
     ${maya('phone', 150)}
@@ -45,7 +45,7 @@ function home(){
       <p class="q">When does it happen?</p>
     </div>
   </div>
-  <div class="stage">${tl({slots:demo})}</div>
+  <div class="stage home-stage">${tl({slots:demo})}</div>
   <div class="choices">
     <button class="card" data-act="lesson">
       <span class="tag">Teacher · on the board</span>

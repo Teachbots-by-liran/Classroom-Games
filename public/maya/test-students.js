@@ -16,7 +16,7 @@
       message(m){
         if (m.type !== 'view' || m.v.screen !== 'question' || m.v.picked || done.has(m.v.qi)) return;
         done.add(m.v.qi);
-        const slot = Math.random() < 0.65 ? G.items[m.v.qi].a : 'ABCDE'[Math.floor(Math.random() * 5)];
+        const slot = Math.random() < 0.65 ? G.items[m.v.qi].a : 'ABCDEFG'[Math.floor(Math.random() * 7)];
         setTimeout(() => c.send({type:'answer', qi:m.v.qi, slot}), 1500 + Math.random() * 12000);
       }
     });

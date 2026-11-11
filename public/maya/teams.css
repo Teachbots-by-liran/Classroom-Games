@@ -1,7 +1,13 @@
 /* Teams mode: projector only. Team scores along the bottom; after "Show answer" each team card is a big toggle. */
 .teamsmode{gap:14px}
-.teamsmode .stage{max-width:900px;width:100%;margin:0 auto}
-.teamsmode .sentence{font-size:clamp(26px,3.6vw,46px)}
+.teamsmode .stage{max-width:860px;width:100%;margin:0 auto}
+.teamsmode .stage.one{max-width:620px}   /* levels 2–4 show only one shape, so the timeline can be smaller */
+.teamsmode .steps{gap:6px}
+.teamsmode .steps li{font-size:clamp(20px,2.2vw,26px)}
+.teamsmode .opts .opt{min-height:52px;padding:10px 12px}
+.teamsmode .board li{padding:8px 4px;font-size:clamp(24px,3vw,34px)}
+.teamsmode .board li:first-child{font-size:clamp(28px,3.6vw,42px)}
+.teamsmode .sentence{font-size:clamp(26px,3.4vw,42px)}
 .teamsmode .opts .opt{display:flex;align-items:center;justify-content:center;cursor:default}
 .teamsmode .sentence .tile{font-size:.62em;display:inline-block;margin:4px 2px;cursor:default}
 .teamsmode .word{cursor:default;border-bottom:0}

@@ -46,30 +46,47 @@ function points(L, secs, streak){
 /* ---------- timeline drawing ---------- */
 // Two layouts of the same timeline. WIDE is for screens and the projector. TALL is for a phone held upright:
 // the shapes stay in the same places left to right, but are thicker, with bigger labels and bigger tap areas.
-// ax = y of the line, gy = y of the "generally" row, k = how much thicker the shapes are.
-const WIDE = {ax:190, gy:95, k:1, view:'0 30 1000 230', cls:'',
-  hit:{A:[92,132,116,92], B:[205,132,222,92], C:[50,64,900,64], D:[428,132,146,92], E:[742,132,116,92]}};
-const TALL = {ax:420, gy:150, k:2.4, view:'15 20 985 580', cls:'tall',
-  hit:{A:[30,280,180,315], B:[210,280,218,315], C:[30,50,955,215], D:[428,280,162,315], E:[600,280,385,315]}};
+// Three rows: "generally" above the line (gy), the line (ax), and the lane under the line (lane) for things
+// that happen before another time. k = how much thicker the shapes are. fx = where "up to now" starts;
+// gx1, gx2 = the two points of "a point before another point".
+const WIDE = {gy:75, ax:155, lane:228, lab:290, k:1, fx:323, gx1:130, gx2:252, view:'0 32 1000 272', cls:'',
+  hit:{A:[92,112,116,78], B:[205,112,222,78], C:[50,44,900,64], D:[428,112,146,78], E:[742,112,116,78], F:[313,194,207,68], G:[95,194,190,68]}};
+const TALL = {gy:150, ax:390, lane:560, lab:665, k:2.4, fx:385, gx1:105, gx2:285, view:'15 20 985 680', cls:'tall',
+  hit:{A:[30,270,180,190], B:[210,270,218,190], C:[30,50,955,200], D:[428,270,162,190], E:[600,270,385,190], F:[350,470,165,160], G:[40,470,300,160]}};
 
 const SHAPES = {
   A: (c, g) => `<circle class="shape ${c}" cx="150" cy="${g.ax}" r="${17 * g.k}"/>`,
   B: (c, g) => `<rect class="shape ${c}" x="215" y="${g.ax - 13 * g.k}" width="200" height="${26 * g.k}" rx="${13 * g.k}"/><circle class="shape ${c} inner" cx="360" cy="${g.ax}" r="${14 * g.k}"/>`,
   C: (c, g) => `<line class="cline" x1="60" y1="${g.gy}" x2="940" y2="${g.gy}"/>` + [90,190,290,390,500,610,710,810,910].map(x => `<circle class="shape ${c}" cx="${x}" cy="${g.gy}" r="${11 * g.k}"/>`).join(''),
   D: (c, g) => `<rect class="shape ${c}" x="430" y="${g.ax - 13 * g.k}" width="140" height="${26 * g.k}" rx="${13 * g.k}"/>`,
-  E: (c, g) => `<circle class="shape ${c}" cx="800" cy="${g.ax}" r="${17 * g.k}"/>`
+  E: (c, g) => `<circle class="shape ${c}" cx="800" cy="${g.ax}" r="${17 * g.k}"/>`,
+  // a stretch from the past up to now: flat end on NOW
+  F: (c, g) => { const h = 13 * g.k, y = g.lane; return `<path class="shape ${c}" d="M ${g.fx} ${y - h} H 500 V ${y + h} H ${g.fx} A ${h} ${h} 0 0 1 ${g.fx} ${y - h} Z"/>`; },
+  // a point before another point in the past: solid point, arrow, hollow point (the other moment, as in B)
+  G: (c, g) => {
+    const k = g.k, y = g.lane, r1 = 17 * k, r2 = 14 * k, tip = g.gx2 - r2 - 2 * k, head = 14 * k;
+    return `<line class="link ${c}" x1="${g.gx1 + r1}" y1="${y}" x2="${tip - head}" y2="${y}"/><polygon class="linkhead ${c}" points="${tip - head},${y - 7 * k} ${tip},${y} ${tip - head},${y + 7 * k}"/>` +
+      `<circle class="shape ${c}" cx="${g.gx1}" cy="${y}" r="${r1}"/><circle class="shape ${c} inner" cx="${g.gx2}" cy="${y}" r="${r2}"/>`;
+  }
 };
 const MARK_X = {A:150, B:315, C:500, D:500, E:800};
-const markAt = (k, g) => [MARK_X[k], k === 'C' ? g.gy - 21 * g.k : g.ax - 30 * g.k];
-const SPOT = {C:'Spot above the line', A:'Spot 1 on the line', B:'Spot 2 on the line', D:'Spot 3 on the line', E:'Spot 4 on the line'};
+function markAt(s, g){
+  if (s === 'C') return [500, g.gy - 21 * g.k];
+  if (s === 'F') return [(g.fx + 500) / 2, g.lane - 26 * g.k];
+  if (s === 'G') return [(g.gx1 + g.gx2) / 2, g.lane - 26 * g.k];
+  return [MARK_X[s], g.ax - 30 * g.k];
+}
+const SPOT = {C:'Spot above the line', A:'Spot 1 on the line', B:'Spot 2 on the line', D:'Spot 3 on the line', E:'Spot 4 on the line',
+  G:'Spot 1 under the line', F:'Spot 2 under the line'};
 
 function tl(o = {}){
   const g = o.tall ? TALL : WIDE, {ax, k} = g;
   const p = [];
   p.push(`<line class="axis" x1="40" y1="${ax}" x2="952" y2="${ax}"/><polygon class="axisHead" points="948,${ax - 11 * k} ${948 + 24 * k},${ax} 948,${ax + 11 * k}"/><rect class="axisHead" x="${500 - 3 * k}" y="${ax - 24 * k}" width="${6 * k}" height="${48 * k}" rx="2"/>`);
-  const ly = ax + 56 * k;
-  p.push(`<text class="lab" x="250" y="${ly}">PAST</text><text class="lab now" x="500" y="${ly}">NOW</text><text class="lab" x="770" y="${ly}">FUTURE</text>`);
-  for (const s of 'CABDE'){
+  // the lane under the line, with NOW reaching down into it
+  p.push(`<line class="lane" x1="60" y1="${g.lane}" x2="940" y2="${g.lane}"/><line class="nowdrop" x1="500" y1="${ax + 26 * k}" x2="500" y2="${g.lane + 18 * k}"/>`);
+  p.push(`<text class="lab" x="250" y="${g.lab}">PAST</text><text class="lab now" x="500" y="${g.lab}">NOW</text><text class="lab" x="770" y="${g.lab}">FUTURE</text>`);
+  for (const s of 'CABDEGF'){
     const st = o.slots && o.slots[s];
     if (!st) continue;
     const inner = SHAPES[s](st, g);
@@ -82,5 +99,5 @@ function tl(o = {}){
   for (const s in (o.nums || {})){ const [x,y] = markAt(s, g); p.push(`<text class="num" x="${x}" y="${y}">${o.nums[s]}</text>`); }
   return `<svg class="${g.cls}" viewBox="${g.view}" role="img" aria-label="Timeline: past, now, future">${p.join('')}</svg>`;
 }
-const ALL_GHOST = {A:'g',B:'g',C:'g',D:'g',E:'g'};
-
+const ALL_GHOST = {A:'g',B:'g',C:'g',D:'g',E:'g',F:'g',G:'g'};
+const ALL_FILLED = {A:'f',B:'f',C:'f',D:'f',E:'f',F:'f',G:'f'};

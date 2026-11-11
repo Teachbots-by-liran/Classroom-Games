@@ -4,14 +4,18 @@ const SLOT = {
   B:{name:'a stretch in the past, with a point inside it'},
   C:{name:'generally'},
   D:{name:'a stretch right now'},
-  E:{name:'a point in the future'}
+  E:{name:'a point in the future'},
+  F:{name:'a stretch from the past up to now'},
+  G:{name:'a point before another point in the past'}
 };
 
 // PRESENT: teacher demo on the board (one sentence per shape)
 const DEMO = [
   {s:'Every Friday, Maya works at her uncle’s falafel stand.', a:'C', clues:['Every Friday','works']},
+  {s:'She has worked at the falafel stand for two years.', a:'F', clues:['has worked','for two years']},
   {s:'Last Friday, she woke up late.', a:'A', clues:['Last Friday','woke up']},
   {s:'She was running to the bus stop when her phone fell.', a:'B', clues:['was running','fell']},
+  {s:'When she got to the bus stop, the bus had left.', a:'G', clues:['When she got to the bus stop','had left']},
   {s:'Right now, she is using her grandma’s old phone.', a:'D', clues:['Right now','is using']},
   {s:'Next Friday, she will set three alarms.', a:'E', clues:['Next Friday','will set']}
 ];
@@ -29,7 +33,11 @@ const PLACE = [
   {s:'Maya was talking to a friend when the coach called her.', a:'B', clues:['was talking','called']},
   {s:'Tomorrow, Maya will buy new football shoes.', a:'E', clues:['Tomorrow','will buy']},
   {s:'Maya’s dad watches every game.', a:'C', clues:['watches','every game']},
-  {s:'Last week, the ball hit the coach’s car.', a:'A', clues:['Last week','hit']}
+  {s:'Last week, the ball hit the coach’s car.', a:'A', clues:['Last week','hit']},
+  {s:'Maya has played for the team for three years.', a:'F', clues:['has played','for three years']},
+  {s:'The coach has worked at the school since 2020.', a:'F', clues:['has worked','since 2020']},
+  {s:'When Maya arrived, the game had started.', a:'G', clues:['When Maya arrived','had started']},
+  {s:'Maya had eaten a big lunch before the game, so she felt slow.', a:'G', clues:['had eaten','before the game']}
 ];
 
 // LEVEL 2 — Choose it (time word or verb form) · The school trip
@@ -45,7 +53,10 @@ const CHOOSE = [
   {slot:'E', pre:'Tomorrow, Maya ', post:' the photos to Grandma.', opts:['sends','sent','will send','was sending'], a:'will send'},
   {slot:'D', pre:'Maya is writing about the trip ', post:'.', opts:['last week','right now','every day','tomorrow'], a:'right now'},
   {slot:'A', pre:'On the first night, the students ', post:' under the stars.', opts:['sleep','slept','are sleeping','will sleep'], a:'slept'},
-  {slot:'C', pre:'Camels ', post:' a lot of water.', opts:['drink','drank','are drinking','will drink'], a:'drink'}
+  {slot:'C', pre:'Camels ', post:' a lot of water.', opts:['drink','drank','are drinking','will drink'], a:'drink'},
+  {slot:'F', pre:'Maya ', post:' the teacher since first grade.', opts:['knows','knew','has known','will know'], a:'has known'},
+  {slot:'F', pre:'', post:' the trip started, Maya has taken 200 photos.', opts:['Since','When','Next'], a:'Since'},
+  {slot:'G', pre:'By the time the bus came back, the students ', post:' all their sandwiches.', opts:['ate','had eaten','have eaten','will eat'], a:'had eaten'}
 ];
 
 // LEVEL 3 — Fix it · Grandma’s birthday (tap the wrong verb, then choose the fix)
@@ -57,7 +68,9 @@ const FIX = [
   {slot:'B', t:['Grandma','sleeps','when','the family','came in.'], err:1, opts:['was sleeping','is sleeping','will sleep'], a:'was sleeping'},
   {slot:'A', t:['Last night,','Maya','is calling','Grandma.'], err:2, opts:['calls','called','will call'], a:'called'},
   {slot:'C', t:['Grandma','always','will tell','funny stories.'], err:2, opts:['tells','told','is telling'], a:'tells'},
-  {slot:'E', t:['Tomorrow,','Maya','sang','a song for Grandma.'], err:2, opts:['sings','will sing','was singing'], a:'will sing'}
+  {slot:'E', t:['Tomorrow,','Maya','sang','a song for Grandma.'], err:2, opts:['sings','will sing','was singing'], a:'will sing'},
+  {slot:'F', t:['Grandma','lives','in her flat','since 1990.'], err:1, opts:['lived','has lived','will live'], a:'has lived'},
+  {slot:'G', t:['When Maya arrived,','Grandma','has already cut','the cake.'], err:2, opts:['already cuts','had already cut','will already cut'], a:'had already cut'}
 ];
 
 // LEVEL 4 — Build it (one distractor tile each) · mixed stories
@@ -67,14 +80,16 @@ const BUILD = [
   {slot:'C', tiles:['the coach','opens','opened','the gate','every morning'], ans:['The coach opens the gate every morning','Every morning the coach opens the gate']},
   {slot:'E', tiles:['the class','will','visit','visited','Jerusalem','next year'], ans:['The class will visit Jerusalem next year','Next year the class will visit Jerusalem']},
   {slot:'B', tiles:['Maya','was','sleeping','sleeps','when','her alarm','rang'], ans:['Maya was sleeping when her alarm rang','When her alarm rang Maya was sleeping']},
-  {slot:'A', tiles:['Grandma','opened','opens','her present','last night'], ans:['Grandma opened her present last night','Last night Grandma opened her present']}
+  {slot:'A', tiles:['Grandma','opened','opens','her present','last night'], ans:['Grandma opened her present last night','Last night Grandma opened her present']},
+  {slot:'F', tiles:['Maya','has','had','worked','at the stand','for two years'], ans:['Maya has worked at the stand for two years','For two years Maya has worked at the stand']},
+  {slot:'G', tiles:['the bus','had','has','left','when','Maya','got to the stop'], ans:['The bus had left when Maya got to the stop','When Maya got to the stop the bus had left']}
 ];
 
 const LEVELS = [
-  {title:'Place it', story:'The football match', prop:'ball', how:'Read the sentence. Tap where it goes on the timeline.', data:PLACE, n:12, base:100, limit:18},
-  {title:'Choose it', story:'The school trip', prop:'camera', how:'Look at the timeline. Choose the word that fits.', data:CHOOSE, n:12, base:100, limit:18},
-  {title:'Fix it', story:'Grandma’s birthday', prop:'cake', how:'One verb is wrong for the timeline. Tap it, then choose the right one.', data:FIX, n:8, base:150, limit:25},
-  {title:'Build it', story:'All of Maya’s week', prop:'phone', how:'Look at the timeline. Tap the words in order to build the sentence.', data:BUILD, n:6, base:200, limit:35}
+  {title:'Place it', story:'The football match', prop:'ball', how:'Read the sentence. Tap where it goes on the timeline.', data:PLACE, n:14, base:100, limit:18},
+  {title:'Choose it', story:'The school trip', prop:'camera', how:'Look at the timeline. Choose the word that fits.', data:CHOOSE, n:14, base:100, limit:18},
+  {title:'Fix it', story:'Grandma’s birthday', prop:'cake', how:'One verb is wrong for the timeline. Tap it, then choose the right one.', data:FIX, n:10, base:150, limit:25},
+  {title:'Build it', story:'All of Maya’s week', prop:'phone', how:'Look at the timeline. Tap the words in order to build the sentence.', data:BUILD, n:8, base:200, limit:35}
 ];
 
 // LIVE GAME — how often the projector shows the top 5: 1 = after every question, 3 = after every third question.

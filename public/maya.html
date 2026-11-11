@@ -21,15 +21,15 @@ const $ = s => app.querySelector(s);
 /* ---------- state ---------- */
 let S = freshState();
 function freshState(){
-  return {screen:'home', name:'', lvl:0, i:0, items:[], score:0, streak:0, res:[[],[],[],[]], done:false, fixStep:0, fixPickOk:false, t0:0, built:[], bank:[], demo:0, shown:false};
+  return {screen:'home', name:'', lvl:0, i:0, items:[], score:0, streak:0, res:[[],[],[],[]], done:false, fixStep:0, fixPickOk:false, t0:0, built:[], bank:[]};
 }
 let autoT = null;
 
 /* ---------- screens ---------- */
 function render(){
   clearTimeout(autoT);
-  const f = {home, name:nameScreen, intro, q:question, end, present}[S.screen] || home;
-  app.innerHTML = `<div class="wrap${S.screen === 'present' ? ' present' : ''}">${f()}</div>`;
+  const f = {home, name:nameScreen, intro, q:question, end}[S.screen] || home;
+  app.innerHTML = `<div class="wrap">${f()}</div>`;
   if (S.screen === 'q'){ S.t0 = performance.now(); }
   if (S.screen === 'name'){ const i = $('#nm'); if (i){ i.value = S.name; i.focus(); } }
 }
@@ -47,15 +47,10 @@ function home(){
   </div>
   <div class="stage">${tl({slots:demo})}</div>
   <div class="choices">
-    <button class="card" data-act="present">
+    <button class="card" data-act="lesson">
       <span class="tag">Teacher · on the board</span>
-      <h2>Present</h2>
-      <p>Show Maya’s Friday one sentence at a time. The class says where it goes, then you reveal it.</p>
-    </button>
-    <button class="card" data-act="teams">
-      <span class="tag">Teams · whiteboards</span>
-      <h2>Teams</h2>
-      <p>Teams answer on whiteboards. You show the answer and click the teams that got it right.</p>
+      <h2>Lesson</h2>
+      <p>Present Maya’s Friday one sentence at a time, then play the game in teams on whiteboards.</p>
     </button>
     <button class="card primary" data-act="play">
       <span class="tag">Students · on your own</span>
@@ -138,34 +133,6 @@ function end(){
     <p class="small">Your best on this device: ${best}</p>
     <div class="actions"><button class="btn" data-act="again">Play again</button><button class="btn ghost" data-act="home">Home</button></div>
   </div>`;
-}
-
-function present(){
-  const n = DEMO.length, k = S.demo;
-  const dots = `<div class="dots" aria-hidden="true">${Array.from({length:n + 2}, (_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('')}</div>`;
-  const top = `<div class="bar"><div class="left"><button class="btn ghost" data-act="home">Exit</button></div><div class="right">${dots}</div></div>`;
-  if (k === 0) return top + `
-    <div class="scene">${maya('phone', 110)}<div class="sentence">When does it happen?</div></div>
-    <div class="stage">${tl({slots:ALL_GHOST})}</div>
-    <p class="caption">This is Maya. Every sentence about her has a place on the timeline. Let’s look at her Friday.</p>
-    <div class="actions"><span class="keys">Space or → to go on · ← to go back</span><span class="spacer"></span><button class="btn" data-act="pnext">Start</button></div>`;
-  if (k === n + 1) return top + `
-    <div class="sentence">Your turn.</div>
-    <ol class="steps"><li><b>1</b>Open the game and press <i>Play</i>.</li><li><b>2</b>Type your name.</li><li><b>3</b>Play four levels: Place it · Choose it · Fix it · Build it.</li><li><b>4</b>Fast and correct answers score the most points.</li></ol>
-    <div class="stage">${tl({slots:{A:'f',B:'f',C:'f',D:'f',E:'f'}, nums:Object.fromEntries(DEMO.map((d, j) => [d.a, j + 1]))})}</div>
-    <div class="actions"><button class="btn ghost" data-act="pback">Back</button><span class="spacer"></span><button class="btn" data-act="home">Finish</button></div>`;
-  const it = DEMO[k - 1];
-  const slots = {}, nums = {};
-  DEMO.forEach((d, j) => {
-    const placed = j < k - 1 || (j === k - 1 && S.shown);
-    slots[d.a] = placed ? (j === k - 1 ? 'f new' : 'f') : 'g';
-    if (placed) nums[d.a] = j + 1;
-  });
-  return top + `
-    <div class="scene">${maya('phone', 96)}<div class="sentence"><span class="small" style="font-size:.55em;vertical-align:middle;margin-right:.4em">${k}</span>${S.shown ? hl(it.s, it.clues) : esc(it.s)}</div></div>
-    <div class="stage">${tl({slots, nums})}</div>
-    <p class="caption">${S.shown ? 'It’s ' + SLOT[it.a].name + '.' : 'Where does it go?'}</p>
-    <div class="actions"><button class="btn ghost" data-act="pback">Back</button><span class="spacer"></span>${S.shown ? '<button class="btn" data-act="pnext">Next</button>' : '<button class="btn" data-act="pshow">Show</button>'}</div>`;
 }
 
 /* ---------- game logic ---------- */
@@ -287,8 +254,7 @@ app.addEventListener('click', e => {
   const act = b.dataset.act;
   if (act === 'home'){ S = freshState(); render(); }
   else if (act === 'play'){ S = freshState(); S.screen = 'name'; render(); }
-  else if (act === 'present'){ S = freshState(); S.screen = 'present'; render(); }
-  else if (act === 'teams') location.href = '/maya/teams';
+  else if (act === 'lesson') location.href = '/maya/teams';
   else if (act === 'startLevel') startLevel();
   else if (act === 'next') next();
   else if (act === 'choose') choose(b);
@@ -299,9 +265,6 @@ app.addEventListener('click', e => {
   else if (act === 'clear'){ if (!S.done){ S.built = []; drawStrip(); } }
   else if (act === 'check') check();
   else if (act === 'again') startPlay();
-  else if (act === 'pnext') presentStep(1);
-  else if (act === 'pback') presentStep(-1);
-  else if (act === 'pshow'){ S.shown = true; render(); }
 });
 app.addEventListener('submit', e => {
   e.preventDefault();
@@ -313,20 +276,6 @@ app.addEventListener('keydown', e => {
   const slot = e.target.closest && e.target.closest('.slot');
   if (slot && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); place(slot.dataset.slot); }
 });
-document.addEventListener('keydown', e => {
-  if (S.screen !== 'present') return;
-  if (e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
-  if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter'){ e.preventDefault(); if (S.demo >= 1 && S.demo <= DEMO.length && !S.shown){ S.shown = true; render(); } else presentStep(1); }
-  else if (e.key === 'ArrowLeft'){ e.preventDefault(); presentStep(-1); }
-});
-function presentStep(d){
-  const max = DEMO.length + 1;
-  if (d > 0 && S.demo >= max) return;
-  if (d < 0 && S.demo <= 0) return;
-  S.demo += d;
-  S.shown = d < 0 && S.demo >= 1 && S.demo <= DEMO.length; // going back shows the revealed state
-  render();
-}
 
 
 render();

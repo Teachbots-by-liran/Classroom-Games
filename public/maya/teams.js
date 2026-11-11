@@ -1,5 +1,5 @@
-/* Teams mode (projector only, no phones). The class plays in teams and answers on mini whiteboards.
-   The teacher shows the answer, then clicks every team that got it right: one point each. */
+/* The class lesson on the projector, no phones: Present (Maya's Friday, one sentence at a time), then the team game.
+   Teams answer on mini whiteboards. The teacher shows the answer, then clicks every team that got it right: one point each. */
 const app = document.getElementById('app');
 const $ = s => app.querySelector(s);
 
@@ -28,12 +28,13 @@ const BOARD_TASK = [
 // Place it: the spots are numbered so a whiteboard answer is quick to write and check
 const SPOT_NUM = {A:'1', B:'2', D:'3', E:'4', C:'5'};
 
-let T = load() || fresh();
+let T = Object.assign(fresh(), load());   // a game saved by an older version gets the newer fields
 let tick = 0;
 
+// demo/demoShown: where the Present slides are. log: point changes, newest last, for Undo.
 function fresh(){
-  return {screen:'setup', teams:[1, 2, 3, 4].map(n => ({name:'Team ' + n, score:0})), levels:[0, 1, 2, 3], time:30,
-          plan:[], qi:0, shown:false, marks:{}, t0:0, back:null};
+  return {screen:'present', demo:0, demoShown:false, teams:[1, 2, 3, 4].map(n => ({name:'Team ' + n, score:0})), levels:[0, 1, 2, 3], time:30,
+          plan:[], qi:0, shown:false, marks:{}, t0:0, back:null, log:[]};
 }
 function load(){
   try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){ return null; }
@@ -45,6 +46,7 @@ function save(){
 /* ---------- game flow ---------- */
 function start(){
   T.teams.forEach(t => { t.score = 0; });
+  T.log = [];
   T.plan = [];
   for (const lvl of T.levels){
     const L = LEVELS[lvl];
@@ -72,23 +74,77 @@ function show(){
 }
 function mark(i){
   if (T.screen !== 'q' || !T.shown || !T.teams[i]) return;
-  if (T.marks[i]){ delete T.marks[i]; T.teams[i].score -= 1; }
-  else { T.marks[i] = true; T.teams[i].score += 1; }
+  if (T.marks[i]){ delete T.marks[i]; addPoints(i, -1, 'off'); }
+  else { T.marks[i] = true; addPoints(i, 1, 'on'); }
   save(); draw();
+}
+// Every change to a score goes through here, so Undo can take it back. `mark` = the ✓ was turned on or off.
+function addPoints(i, d, mark){
+  T.teams[i].score += d;
+  T.log.push({i, d, q:mark ? T.qi : null, mark});
+}
+function undo(){
+  const e = T.log.pop();
+  if (!e || !T.teams[e.i]) return;
+  T.teams[e.i].score -= e.d;
+  if (e.mark && e.q === T.qi){ if (e.mark === 'on') delete T.marks[e.i]; else T.marks[e.i] = true; }
+  save(); draw();
+}
+function undoButton(){
+  const e = T.log[T.log.length - 1];
+  if (!e || !T.teams[e.i]) return '';
+  return `<button class="btn ghost" data-act="undo" title="Ctrl+Z">Undo: ${esc(T.teams[e.i].name)} ${e.d > 0 ? '+' : '−'}1</button>`;
 }
 const standings = () => T.teams.map((t, i) => ({...t, i})).sort((a, b) => b.score - a.score);
 
 /* ---------- screens ---------- */
 function draw(){
   clearInterval(tick);
-  const f = {setup, intro, q:question, end, edit}[T.screen] || setup;
-  app.innerHTML = `<div class="wrap host teamsmode">${f()}</div>`;
+  const f = {present, setup, intro, q:question, end, edit}[T.screen] || setup;
+  app.innerHTML = `<div class="wrap host teamsmode${T.screen === 'present' ? ' present' : ''}">${f()}</div>`;
   if (T.screen === 'q' && !T.shown && T.time){ tick = setInterval(countdown, 250); countdown(); }
 }
 
+/* ---------- Present: Maya's Friday, one sentence at a time; the class says where it goes, then the teacher shows it ---------- */
+function present(){
+  const n = DEMO.length, k = T.demo;
+  const dots = `<div class="dots" aria-hidden="true">${Array.from({length:n + 2}, (_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('')}</div>`;
+  const top = `<div class="bar"><div class="left"><a class="btn ghost" href="/maya">Exit</a></div><div class="right">${dots}<button class="btn ghost" data-act="setup">Skip to the game</button></div></div>`;
+  if (k === 0) return top + `
+    <div class="scene">${maya('phone', 110)}<div class="sentence">When does it happen?</div></div>
+    <div class="stage">${tl({slots:ALL_GHOST})}</div>
+    <p class="caption">This is Maya. Every sentence about her has a place on the timeline. Let’s look at her Friday.</p>
+    <div class="actions"><span class="keys">Space or → to go on · ← to go back</span><span class="spacer"></span><button class="btn" data-act="pnext" data-main>Start</button></div>`;
+  if (k === n + 1) return top + `
+    <div class="sentence">Your turn, in teams.</div>
+    <ol class="steps"><li><b>1</b>Read the sentence on the board.</li><li><b>2</b>Write your team’s answer on your whiteboard.</li><li><b>3</b>Hold it up when you hear “Boards up!”</li><li><b>4</b>Every team that gets it right scores 1 point.</li></ol>
+    <div class="stage">${tl({slots:{A:'f',B:'f',C:'f',D:'f',E:'f'}, nums:SPOT_NUM})}</div>
+    <div class="actions"><button class="btn ghost" data-act="pback" data-back>Back</button><span class="spacer"></span><button class="btn" data-act="setup" data-main>Set up the teams</button></div>`;
+  const it = DEMO[k - 1];
+  const slots = {}, nums = {};
+  DEMO.forEach((d, j) => {
+    const placed = j < k - 1 || (j === k - 1 && T.demoShown);
+    slots[d.a] = placed ? (j === k - 1 ? 'f new' : 'f') : 'g';
+    if (placed) nums[d.a] = j + 1;
+  });
+  return top + `
+    <div class="scene">${maya('phone', 96)}<div class="sentence"><span class="small" style="font-size:.55em;vertical-align:middle;margin-right:.4em">${k}</span>${T.demoShown ? hl(it.s, it.clues) : esc(it.s)}</div></div>
+    <div class="stage">${tl({slots, nums})}</div>
+    <p class="caption">${T.demoShown ? 'It’s ' + SLOT[it.a].name + '.' : 'Where does it go?'}</p>
+    <div class="actions"><button class="btn ghost" data-act="pback" data-back>Back</button><span class="spacer"></span>${T.demoShown ? '<button class="btn" data-act="pnext" data-main>Next</button>' : '<button class="btn" data-act="pshow" data-main>Show</button>'}</div>`;
+}
+function presentStep(d){
+  const k = T.demo + d;
+  if (k < 0 || k > DEMO.length + 1) return;
+  T.demo = k;
+  T.demoShown = d < 0 && k >= 1 && k <= DEMO.length; // going back shows the revealed state
+  save(); draw();
+}
+
+/* ---------- the team game ---------- */
 function setup(){
   return `
-  <div class="bar"><div class="left"><a class="btn ghost" href="/maya">Back</a></div>
+  <div class="bar"><div class="left"><button class="btn ghost" data-act="present">Back to Present</button></div>
     <div class="right"><button class="btn big-btn" data-act="start" data-main ${T.levels.length ? '' : 'disabled'}>Start</button></div></div>
   <h1 class="lvl">Teams</h1>
   <div class="setup">
@@ -119,7 +175,7 @@ function teamRows(scores){
 function edit(){
   return `
   <div class="bar"><div class="left"><span class="chip solid">Teams and points</span></div>
-    <div class="right"><button class="btn big-btn" data-act="done" data-main>Done</button></div></div>
+    <div class="right">${undoButton()}<button class="btn big-btn" data-act="done" data-main>Done</button></div></div>
   <p class="small">Change a name, correct a score with − and +, or add and remove teams.</p>
   ${teamRows(true)}`;
 }
@@ -136,7 +192,7 @@ function topBar(){
   const p = T.plan[T.qi], L = LEVELS[p.lvl];
   const inLevel = T.plan.filter(x => x.lvl === p.lvl), n = inLevel.indexOf(p) + 1;
   return `<div class="bar"><div class="left"><span class="chip solid">Level ${p.lvl + 1} · ${L.title}</span><span class="count">${n} / ${inLevel.length}</span></div>
-    <div class="right"><button class="btn ghost" data-act="teams">Teams</button><button class="btn ghost" data-act="finish">End game</button></div></div>`;
+    <div class="right">${undoButton()}<button class="btn ghost" data-act="teams">Teams</button><button class="btn ghost" data-act="finish">End game</button></div></div>`;
 }
 
 function intro(){
@@ -164,9 +220,9 @@ function question(){
       <div class="opts">${p.order.map(o => `<span class="opt${shown && o === it.a ? ' right' : ''}">${esc(o)}</span>`).join('')}</div>`;
   } else if (p.lvl === 2){
     const words = it.t.map((w, i) => i !== it.err ? esc(w) : shown ? `<span class="word bad">${esc(w)}</span> <span class="word fixed">${esc(it.a)}</span>` : esc(w)).join(' ');
+    // no choices on screen: teams write the right verb themselves
     body = `<div class="stage">${tl({slots:{[it.slot]:'f'}})}</div>
-      <div class="scene">${maya(LEVELS[2].prop, 84)}<div class="sentence">${words}</div></div>
-      <div class="opts">${p.order.map(o => `<span class="opt${shown && o === it.a ? ' right' : ''}">${esc(o)}</span>`).join('')}</div>`;
+      <div class="scene">${maya(LEVELS[2].prop, 84)}<div class="sentence">${words}</div></div>`;
   } else {
     const also = it.ans.slice(1).map(a => esc(a) + '.').join(' · ');
     body = `<div class="stage">${tl({slots:{[it.slot]:'f'}})}</div>
@@ -208,6 +264,12 @@ app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const act = b.dataset.act, i = Number(b.dataset.i);
   if (act === 'start') start();
+  else if (act === 'pnext') presentStep(1);
+  else if (act === 'pback') presentStep(-1);
+  else if (act === 'pshow'){ T.demoShown = true; save(); draw(); }
+  else if (act === 'present'){ T.screen = 'present'; save(); draw(); }
+  else if (act === 'setup'){ T.screen = 'setup'; save(); draw(); }
+  else if (act === 'undo') undo();
   else if (act === 'go') go('q');
   else if (act === 'show') show();
   else if (act === 'skip' || act === 'next') next();
@@ -216,7 +278,7 @@ app.addEventListener('click', e => {
   else if (act === 'done'){ T.screen = T.back || 'setup'; save(); draw(); }
   else if (act === 'finish'){ if (confirm('End the game and show the final scores?')) go('end'); }
   else if (act === 'again') start();
-  else if (act === 'newteams'){ T = Object.assign(fresh(), {levels:T.levels, time:T.time}); save(); draw(); }
+  else if (act === 'newteams'){ T = Object.assign(fresh(), {screen:'setup', levels:T.levels, time:T.time}); save(); draw(); }
   else if (act === 'level'){
     const k = Number(b.dataset.k);
     T.levels = T.levels.includes(k) ? T.levels.filter(x => x !== k) : [...T.levels, k].sort();
@@ -225,9 +287,9 @@ app.addEventListener('click', e => {
   else if (act === 'time'){ T.time = Number(b.dataset.s); save(); draw(); }
   else if (act === 'add'){ if (T.teams.length < MAX_TEAMS){ T.teams.push({name:'Team ' + (T.teams.length + 1), score:0}); save(); draw(); } }
   else if (act === 'drop'){
-    if (T.teams.length > MIN_TEAMS && confirm(`Remove ${T.teams[i].name}?`)){ T.teams.splice(i, 1); T.marks = {}; save(); draw(); }
+    if (T.teams.length > MIN_TEAMS && confirm(`Remove ${T.teams[i].name}?`)){ T.teams.splice(i, 1); T.marks = {}; T.log = []; save(); draw(); }
   }
-  else if (act === 'plus' || act === 'minus'){ T.teams[i].score += act === 'plus' ? 1 : -1; save(); draw(); }
+  else if (act === 'plus' || act === 'minus'){ addPoints(i, act === 'plus' ? 1 : -1, null); save(); draw(); }
 });
 app.addEventListener('input', e => {
   if (!e.target.classList.contains('tname')) return;
@@ -242,7 +304,9 @@ app.addEventListener('focusout', e => {
   save();
 });
 document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !(e.target.closest && e.target.closest('input'))){ e.preventDefault(); undo(); return; }
   if (e.target.closest && e.target.closest('input, button, a')) return;
+  if (e.key === 'ArrowLeft'){ const b = $('[data-back]'); if (b){ e.preventDefault(); b.click(); } return; }
   if (/^[1-6]$/.test(e.key) && T.screen === 'q' && T.shown){ mark(Number(e.key) - 1); return; }
   if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight'){
     const b = $('[data-main]');

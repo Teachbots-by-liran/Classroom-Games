@@ -9,7 +9,10 @@ const SLOT = {
   G:{name:'a point before another point in the past'}
 };
 
-// PRESENT: teacher demo on the board (one sentence per shape)
+// PRESENT, part 1: the shapes one at a time, in this order (letters as in SLOT above)
+const SHAPE_ORDER = ['A', 'E', 'C', 'D', 'B', 'F', 'G'];
+
+// PRESENT, part 2: Maya's Friday on one timeline (one sentence per shape)
 const DEMO = [
   {s:'Every Friday, Maya works at her uncle’s falafel stand.', a:'C', clues:['Every Friday','works']},
   {s:'She has worked at the falafel stand for two years.', a:'F', clues:['has worked','for two years']},

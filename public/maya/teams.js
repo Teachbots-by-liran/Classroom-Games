@@ -105,39 +105,62 @@ function draw(){
   if (T.screen === 'q' && !T.shown && T.time){ tick = setInterval(countdown, 250); countdown(); }
 }
 
-/* ---------- Present: Maya's Friday, one sentence at a time; the class says where it goes, then the teacher shows it ---------- */
+/* ---------- Present ----------
+   Part 1: each shape on its own, one slide per shape.
+   Part 2: Maya's Friday, one sentence at a time on one timeline; the class says where it goes, then the teacher shows it.
+   Then "Your turn" leads into the team game. */
+const PARTS = {1:'Part 1 · The shapes', 2:'Part 2 · Maya’s Friday'};
+function presentSlides(){
+  return [{part:1, kind:'start'}, ...SHAPE_ORDER.map(s => ({part:1, kind:'shape', s})),
+          {part:2, kind:'story-start'}, ...DEMO.map((d, i) => ({part:2, kind:'story', i})),
+          {part:3, kind:'turn'}];
+}
+const back = '<button class="btn ghost" data-act="pback" data-back>Back</button>';
+const onward = label => `<button class="btn" data-act="pnext" data-main>${label}</button>`;
+
 function present(){
-  const n = DEMO.length, k = T.demo;
-  const dots = `<div class="dots" aria-hidden="true">${Array.from({length:n + 2}, (_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('')}</div>`;
+  const slides = presentSlides(), k = Math.min(T.demo, slides.length - 1), sl = slides[k];
+  const inPart = slides.filter(x => x.part === sl.part), at = inPart.indexOf(sl);
+  const dots = PARTS[sl.part] ? `<span class="chip">${PARTS[sl.part]}</span><div class="dots" aria-hidden="true">${inPart.map((x, j) => `<i class="${j <= at ? 'on' : ''}"></i>`).join('')}</div>` : '';
   const top = `<div class="bar"><div class="left"><a class="btn ghost" href="/maya">Exit</a></div><div class="right">${dots}<button class="btn ghost" data-act="setup">Skip to the game</button></div></div>`;
-  if (k === 0) return top + `
-    <div class="scene">${maya('phone', 110)}<div class="sentence">When does it happen?</div></div>
+  if (sl.kind === 'start') return top + `
+    <div class="sentence">When does it happen?</div>
+    <div class="stage">${tl({slots:{}})}</div>
+    <p class="caption">Every sentence has a place on the timeline. First, the places.</p>
+    <div class="actions"><span class="keys">Space or → to go on · ← to go back</span><span class="spacer"></span>${onward('Start')}</div>`;
+  if (sl.kind === 'shape') return top + `
+    <div class="sentence">${esc(SLOT[sl.s].name.charAt(0).toUpperCase() + SLOT[sl.s].name.slice(1))}.</div>
+    <div class="stage">${tl({slots:{[sl.s]:'f new'}})}</div>
+    <div class="actions">${back}<span class="spacer"></span>${onward('Next')}</div>`;
+  if (sl.kind === 'story-start') return top + `
+    <div class="scene">${maya('phone', 110)}<div class="sentence">This is Maya.</div></div>
     <div class="stage">${tl({slots:ALL_GHOST})}</div>
-    <p class="caption">This is Maya. Every sentence about her has a place on the timeline. Let’s look at her Friday.</p>
-    <div class="actions"><span class="keys">Space or → to go on · ← to go back</span><span class="spacer"></span><button class="btn" data-act="pnext" data-main>Start</button></div>`;
-  if (k === n + 1) return top + `
+    <p class="caption">Every sentence about her has a place on the timeline. Let’s look at her Friday.</p>
+    <div class="actions">${back}<span class="spacer"></span>${onward('Start')}</div>`;
+  if (sl.kind === 'turn') return top + `
     <div class="sentence">Your turn, in teams.</div>
     <ol class="steps"><li><b>1</b>Read the sentence on the board.</li><li><b>2</b>Write your team’s answer on your whiteboard.</li><li><b>3</b>Hold it up when you hear “Boards up!”</li><li><b>4</b>Every team that gets it right scores 1 point.</li></ol>
     <div class="stage">${tl({slots:ALL_FILLED, nums:SPOT_NUM})}</div>
     <div class="actions"><button class="btn ghost" data-act="pback" data-back>Back</button><span class="spacer"></span><button class="btn" data-act="setup" data-main>Set up the teams</button></div>`;
-  const it = DEMO[k - 1];
+  // a story sentence: everything said so far stays on the timeline, numbered
+  const i = sl.i, it = DEMO[i];
   const slots = {}, nums = {};
   DEMO.forEach((d, j) => {
-    const placed = j < k - 1 || (j === k - 1 && T.demoShown);
-    slots[d.a] = placed ? (j === k - 1 ? 'f new' : 'f') : 'g';
+    const placed = j < i || (j === i && T.demoShown);
+    slots[d.a] = placed ? (j === i ? 'f new' : 'f') : 'g';
     if (placed) nums[d.a] = j + 1;
   });
   return top + `
-    <div class="scene">${maya('phone', 96)}<div class="sentence"><span class="small" style="font-size:.55em;vertical-align:middle;margin-right:.4em">${k}</span>${T.demoShown ? hl(it.s, it.clues) : esc(it.s)}</div></div>
+    <div class="scene">${maya('phone', 96)}<div class="sentence"><span class="small" style="font-size:.55em;vertical-align:middle;margin-right:.4em">${i + 1}</span>${T.demoShown ? hl(it.s, it.clues) : esc(it.s)}</div></div>
     <div class="stage">${tl({slots, nums})}</div>
     <p class="caption">${T.demoShown ? 'It’s ' + SLOT[it.a].name + '.' : 'Where does it go?'}</p>
-    <div class="actions"><button class="btn ghost" data-act="pback" data-back>Back</button><span class="spacer"></span>${T.demoShown ? '<button class="btn" data-act="pnext" data-main>Next</button>' : '<button class="btn" data-act="pshow" data-main>Show</button>'}</div>`;
+    <div class="actions">${back}<span class="spacer"></span>${T.demoShown ? onward('Next') : '<button class="btn" data-act="pshow" data-main>Show</button>'}</div>`;
 }
 function presentStep(d){
-  const k = T.demo + d;
-  if (k < 0 || k > DEMO.length + 1) return;
+  const slides = presentSlides(), k = T.demo + d;
+  if (k < 0 || k >= slides.length) return;
   T.demo = k;
-  T.demoShown = d < 0 && k >= 1 && k <= DEMO.length; // going back shows the revealed state
+  T.demoShown = d < 0 && slides[k].kind === 'story'; // going back shows the revealed state
   save(); draw();
 }
 

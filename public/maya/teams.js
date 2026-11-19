@@ -125,7 +125,7 @@ function present(){
   // the part names are buttons: one click jumps to the start of that part
   const parts = Object.keys(PARTS).map(n => `<button class="chip partjump${Number(n) === sl.part ? ' solid' : ''}" data-act="part" data-k="${n}">${PARTS[n]}</button>`).join('');
   const dots = PARTS[sl.part] ? `<div class="dots" aria-hidden="true">${inPart.map((x, j) => `<i class="${j <= at ? 'on' : ''}"></i>`).join('')}</div>` : '';
-  const leave = T.resume ? '<button class="btn" data-act="resume">Back to the game</button>' : '<button class="btn ghost" data-act="setup">Skip to the game</button>';
+  const leave = T.resume ? '<button class="btn ghost" data-act="relevel">Change levels</button><button class="btn" data-act="resume">Back to the game</button>' : '<button class="btn ghost" data-act="setup">Skip to the game</button>';
   const top = `<div class="bar"><div class="left"><a class="btn ghost" href="/maya">Exit</a>${parts}</div><div class="right">${dots}${leave}</div></div>`;
   if (sl.kind === 'start') return top + `
     <div class="sentence">When does it happen?</div>
@@ -202,7 +202,7 @@ function teamRows(scores){
 function edit(){
   return `
   <div class="bar"><div class="left"><span class="chip solid">Teams and points</span></div>
-    <div class="right">${undoButton()}<button class="btn big-btn" data-act="done" data-main>Done</button></div></div>
+    <div class="right">${undoButton()}<button class="btn ghost" data-act="relevel">Change levels</button><button class="btn big-btn" data-act="done" data-main>Done</button></div></div>
   <p class="small">Change a name, correct a score with − and +, or add and remove teams.</p>
   ${teamRows(true)}`;
 }
@@ -219,14 +219,14 @@ function topBar(){
   const p = T.plan[T.qi], L = LEVELS[p.lvl];
   const inLevel = T.plan.filter(x => x.lvl === p.lvl), n = inLevel.indexOf(p) + 1;
   return `<div class="bar"><div class="left"><span class="chip solid">Level ${p.lvl + 1} · ${L.title}</span><span class="count">${n} / ${inLevel.length}</span></div>
-    <div class="right">${undoButton()}<button class="btn ghost" data-act="topresent">Present</button><button class="btn ghost" data-act="teams">Teams</button><button class="btn ghost" data-act="finish">End game</button></div></div>`;
+    <div class="right">${undoButton()}<button class="btn ghost" data-act="topresent">Present</button><button class="btn ghost" data-act="teams">Teams</button><button class="btn ghost" data-act="relevel">Change levels</button><button class="btn ghost" data-act="finish">End game</button></div></div>`;
 }
 
 function intro(){
   const p = T.plan[T.qi], L = LEVELS[p.lvl];
   return `
   <div class="bar"><div class="left"><span class="chip">Level ${p.lvl + 1}</span></div>
-    <div class="right"><button class="btn ghost" data-act="topresent">Present</button><button class="btn ghost" data-act="teams">Teams</button><button class="btn big-btn" data-act="go" data-main>Start level ${p.lvl + 1}</button></div></div>
+    <div class="right"><button class="btn ghost" data-act="topresent">Present</button><button class="btn ghost" data-act="teams">Teams</button><button class="btn ghost" data-act="relevel">Change levels</button><button class="btn big-btn" data-act="go" data-main>Start level ${p.lvl + 1}</button></div></div>
   <div class="herorow">${maya(L.prop, 110)}<div class="hero"><p class="tag">Story: ${esc(L.story)}</p><h1 class="lvl">${L.title}</h1></div></div>
   <p class="how">${BOARD_TASK[p.lvl]}</p>
   <p class="small">Answer on your team’s whiteboard. Every team that gets it right scores 1 point.</p>
@@ -281,7 +281,7 @@ function end(){
   const head = winners.length > 1 ? 'It’s a tie!' : `${esc(winners[0].name)} wins!`;
   return `
   <div class="bar"><div class="left"><span class="chip solid">Final scores</span></div>
-    <div class="right"><button class="btn ghost" data-act="newteams">New teams</button><button class="btn big-btn" data-act="again" data-main>Play again</button></div></div>
+    <div class="right"><button class="btn ghost" data-act="newteams">New teams</button><button class="btn ghost" data-act="relevel">Change levels</button><button class="btn big-btn" data-act="again" data-main>Play again</button></div></div>
   <h1 class="lvl">${head}</h1>
   <ol class="board">${st.map((t, k) => `<li><b>${k && t.score === st[k - 1].score ? '' : k + 1}</b><span class="nm">${badge(t.i)} ${esc(t.name)}</span><span class="sc">${t.score}</span></li>`).join('')}</ol>`;
 }
@@ -316,6 +316,10 @@ app.addEventListener('click', e => {
   else if (act === 'done'){ T.screen = T.back || 'setup'; save(); draw(); }
   else if (act === 'finish'){ if (confirm('End the game and show the final scores?')) go('end'); }
   else if (act === 'again') start();
+  // back to the setup page to pick levels again; Start then begins a fresh game with scores at 0
+  else if (act === 'relevel'){
+    if (T.screen === 'end' || confirm('End this game and choose the levels again? Scores go back to 0 when you press Start.')){ T.resume = null; T.back = null; T.screen = 'setup'; save(); draw(); }
+  }
   else if (act === 'newteams'){ T = Object.assign(fresh(), {screen:'setup', levels:T.levels, time:T.time}); save(); draw(); }
   else if (act === 'level'){
     const k = Number(b.dataset.k);

@@ -266,3 +266,15 @@ button{font:inherit; cursor:pointer;}
 
 .fullb{position:absolute; right:20px; bottom:14px; z-index:2; padding:8px 14px; font-size:16px; color:#fff; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.4);}
 .fullb:hover{background:rgba(0,0,0,.55);}
+
+/* three save slots */
+.brand{top:44px;}
+.logo{font-size:96px;}
+.signin{top:236px; width:700px;}
+.slots{display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:4px;}
+.slot{display:flex; flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px; text-align:left; font-size:16px;
+  background:#fff; border:1px solid var(--lo); color:var(--ink); min-width:0;}
+.slot span{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.slot .small{font-size:13px;}
+.slot:hover{background:#f3f4ff;}
+.slot.on{border:2px solid var(--bar1); background:#eef0ff; padding:9px 11px;}

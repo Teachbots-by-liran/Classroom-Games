@@ -1,14 +1,36 @@
 /* Almost: the player. Plays NIGHTS / ENDINGS / LOGS from story.js on a 1280x720 stage. */
 (() => {
-const SAVE_KEY = 'almost-save-2';
+const SAVE_KEY = 'almost-save-3';
 const stage = document.getElementById('stage');
 
 /* ---------- saved settings and progress ---------- */
-let G = Object.assign({name:'', night:0, snaps:{}, found:[], muted:false, fast:false, teacher:false, inGame:false}, load());
+// S: everything saved. Three slots (one per class), plus shared settings. G: the slot in use.
+const blankSlot = () => ({name:'', night:0, snaps:{}, found:[], inGame:false});
+let S = loadAll();
+let G = S.slots[S.slot];
 let st = fresh();
 function fresh(){ return {close:0, honest:0, flags:{}}; }
-function load(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch(e){ return {}; } }
-function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch(e){} }
+
+function loadAll(){
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){}
+  if (!d || !Array.isArray(d.slots)){
+    d = {slot:0, muted:false, fast:false, teacher:false, slots:[]};
+    try {   // bring an older single save into slot 1
+      const old = JSON.parse(localStorage.getItem('almost-save-2'));
+      if (old){
+        d.muted = !!old.muted; d.fast = !!old.fast; d.teacher = !!old.teacher;
+        d.slots[0] = Object.assign(blankSlot(), {name:old.name || '', night:old.night || 0, snaps:old.snaps || {}, found:old.found || [], inGame:!!old.inGame});
+      }
+    } catch(e){}
+  }
+  for (let i = 0; i < 3; i++) d.slots[i] = Object.assign(blankSlot(), d.slots[i] || {});
+  if (!(d.slot >= 0 && d.slot < 3)) d.slot = 0;
+  return d;
+}
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e){} }
+function useSlot(i){ S.slot = i; G = S.slots[i]; save(); }
+const inProgress = sl => sl.inGame && sl.snaps[sl.night];
 const clone = o => JSON.parse(JSON.stringify(o));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
 const you = () => G.name || 'you';
@@ -59,7 +81,7 @@ const SND = {
   off:   () => { tone(900, 0, .45, 'sawtooth', .05, 60); noise(.12, .12); },
   on:    () => { tone(262, 0, .3, 'sine', .07); tone(392, .16, .5, 'sine', .07); },
 };
-function snd(k){ if (G.muted) return; try { SND[k](); } catch(e){} }
+function snd(k){ if (S.muted) return; try { SND[k](); } catch(e){} }
 
 /* ---------- timing: pause (Space) and skip (→) ---------- */
 let runId = 0, paused = false, skip = false, rush = false, timeUsed = 0;   // timeUsed: story time at normal speed (for timing checks)
@@ -67,7 +89,7 @@ let pick = null, pickN = 0, advance = null;
 class Abort extends Error {}
 function sleep(ms){
   const id = runId;
-  ms *= G.fast ? 0.55 : 1;
+  ms *= S.fast ? 0.55 : 1;
   timeUsed += ms;
   return new Promise((res, rej) => {
     let left = ms, last = performance.now();
@@ -123,13 +145,13 @@ function buildDesk(cfg){
       <span class="startb">◉ Chatterbox</span><span class="tasks"></span><span class="spacer"></span>
       <span class="keys">Space: pause · →: skip · F: full screen · Esc: menu</span>
       <button class="tbtn" data-a="full" title="Full screen (F)">⛶</button>
-      <button class="tbtn" data-a="mute" title="Sound (M)">${G.muted ? '🔇' : '🔊'}</button>
+      <button class="tbtn" data-a="mute" title="Sound (M)">${S.muted ? '🔇' : '🔊'}</button>
       <button class="tbtn" data-a="menu" title="Menu (Esc)">≡</button>
       <span class="clock"></span>
     </div>
     <div class="toasts"></div>
     <div class="pausebadge" hidden>⏸ Paused · Space to continue</div>
-    <div class="teacher" ${G.teacher ? '' : 'hidden'}></div>
+    <div class="teacher" ${S.teacher ? '' : 'hidden'}></div>
   </div>`;
   drawBuddies(); drawClock(); drawTeacher();
 }
@@ -436,7 +458,11 @@ const label = N => N.label || dayName(N.day);
 
 function startScreen(){
   runId++; paused = false;
-  const n = G.found.length;
+  const slotRow = (sl, i) => {
+    const sub = inProgress(sl) ? `${esc(sl.name)} · ${label(NIGHTS[sl.night])}` : sl.name ? `${esc(sl.name)} · finished` : 'empty';
+    return `<button class="slot${i === S.slot ? ' on' : ''}" data-a="slot" data-n="${i}"><b>Slot ${i + 1}</b><span>${sub}</span><span class="small">${sl.found.length} of ${ENDING_ORDER.length} endings</span></button>`;
+  };
+  const going = inProgress(G);
   stage.innerHTML = `
   <div class="startdesk desk" data-phase="night">
     <div class="wall">${wallSVG()}</div>
@@ -444,20 +470,22 @@ function startScreen(){
     <div class="win signin active">
       <div class="tb"><span class="ti">Chatterbox · Sign in</span><span class="tbb"><i>_</i><i>×</i></span></div>
       <div class="signbody">
+        <div class="slots">${S.slots.map(slotRow).join('')}</div>
+        ${going ? `
+        <div class="signbtns">
+          <button class="btn ghost" data-a="clearslot">Start over in slot ${S.slot + 1}</button>
+          <button class="btn" data-a="continue">Continue from ${label(NIGHTS[G.night])}</button>
+        </div>` : `
         <label for="sn">Pick a screen name for the class</label>
         <input id="sn" maxlength="16" autocomplete="off" spellcheck="false" value="${esc(G.name)}" placeholder="lazy_sunday">
-        <div class="sugg">${['lazy_sunday', 'xXmidnightXx', 'sk8r_4_life', 'bookworm88'].map(s => `<button class="chip" data-s="${s}">${s}</button>`).join('')}</div>
-        <div class="signbtns">
-          ${G.inGame && G.snaps[G.night] ? `<button class="btn" data-a="continue">Continue from ${label(NIGHTS[G.night])}</button>` : ''}
-          <button class="btn${G.inGame && G.snaps[G.night] ? ' ghost' : ''}" data-a="begin">${G.inGame && G.snaps[G.night] ? 'Start over' : 'Sign in and start'}</button>
-        </div>
-        <div class="small">Endings found: ${n} of ${ENDING_ORDER.length}</div>
+        <div class="sugg">${['lazy_sunday', 'xXmidnightXx', 'sk8r_4_life', 'bookworm88'].map(x => `<button class="chip" data-s="${x}">${x}</button>`).join('')}</div>
+        <div class="signbtns"><button class="btn" data-a="begin">Sign in and start</button></div>`}
       </div>
     </div>
     <a class="homelink" href="/">← Classroom Games</a>
     <button class="fullb" data-a="full">⛶ Full screen</button>
   </div>`;
-  $('#sn').focus();
+  const sn = $('#sn'); if (sn) sn.focus();
 }
 function cleanName(s){ return s.replace(/\s+/g, '_').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 16); }
 
@@ -517,14 +545,14 @@ function toggleMenu(){
       <button class="btn" data-a="menu">Back to the story</button>
       <button class="btn ghost" data-a="restart">Restart ${label(NIGHTS[G.night])}</button>
       <button class="btn ghost" data-a="savequit">Save and quit</button>
-      <div class="small">Next time, “Continue” starts again at the beginning of ${label(NIGHTS[G.night])}.</div>
+      <div class="small">Saved in slot ${S.slot + 1}. Next time, “Continue” starts again at the beginning of ${label(NIGHTS[G.night])}.</div>
       <div class="mlabel">Jump to a night</div>
       <div class="mrow">${NIGHTS.map((N, i) => `<button class="chip" data-a="jump" data-n="${i}">${N.label || dayName(N.day).slice(0, 3)}</button>`).join('')}</div>
       <div class="mlabel">Settings</div>
       <div class="mrow">
-        <button class="chip${G.muted ? '' : ' on'}" data-a="mute">${G.muted ? 'Sound off' : 'Sound on'}</button>
-        <button class="chip${G.fast ? ' on' : ''}" data-a="fast">${G.fast ? 'Speed: faster' : 'Speed: normal'}</button>
-        <button class="chip${G.teacher ? ' on' : ''}" data-a="teacher">Hidden scores: ${G.teacher ? 'shown' : 'hidden'}</button>
+        <button class="chip${S.muted ? '' : ' on'}" data-a="mute">${S.muted ? 'Sound off' : 'Sound on'}</button>
+        <button class="chip${S.fast ? ' on' : ''}" data-a="fast">${S.fast ? 'Speed: faster' : 'Speed: normal'}</button>
+        <button class="chip${S.teacher ? ' on' : ''}" data-a="teacher">Hidden scores: ${S.teacher ? 'shown' : 'hidden'}</button>
       </div>
       <div class="mrow">
         <button class="btn ghost" data-a="startover">Start over</button>
@@ -536,8 +564,8 @@ function toggleMenu(){
 function setPauseBadge(){ const b = $('.pausebadge'); if (b) b.hidden = !paused || menuOpen; }
 function togglePause(){ if (!$('#desk') || menuOpen) return; paused = !paused; setPauseBadge(); }
 function toggleMute(){
-  G.muted = !G.muted; save();
-  const b = $('.tbtn[data-a="mute"]'); if (b) b.textContent = G.muted ? '🔇' : '🔊';
+  S.muted = !S.muted; save();
+  const b = $('.tbtn[data-a="mute"]'); if (b) b.textContent = S.muted ? '🔇' : '🔊';
 }
 function toggleFull(){
   try {
@@ -566,6 +594,10 @@ stage.addEventListener('click', e => {
     st = fresh(); G.snaps = {}; save();
     playNight(0);
   }
+  else if (a === 'slot'){ useSlot(Number(b.dataset.n)); startScreen(); }
+  else if (a === 'clearslot'){
+    if (confirm(`Start over in slot ${S.slot + 1}? Progress in this slot will be lost (the endings found are kept).`)){ G.inGame = false; G.snaps = {}; save(); startScreen(); }
+  }
   else if (a === 'continue'){ actx(); st = clone(G.snaps[G.night]); playNight(G.night); }
   else if (a === 'next'){ if (advance) advance(); }
   else if (a === 'replay'){ advance = null; jump(G.night); }
@@ -573,8 +605,8 @@ stage.addEventListener('click', e => {
   else if (a === 'menu') toggleMenu();
   else if (a === 'full') toggleFull();
   else if (a === 'mute'){ toggleMute(); if (menuOpen){ toggleMenu(); toggleMenu(); } }
-  else if (a === 'fast'){ G.fast = !G.fast; save(); toggleMenu(); toggleMenu(); }
-  else if (a === 'teacher'){ G.teacher = !G.teacher; save(); const t = $('.teacher'); if (t) t.hidden = !G.teacher; toggleMenu(); toggleMenu(); }
+  else if (a === 'fast'){ S.fast = !S.fast; save(); toggleMenu(); toggleMenu(); }
+  else if (a === 'teacher'){ S.teacher = !S.teacher; save(); const t = $('.teacher'); if (t) t.hidden = !S.teacher; toggleMenu(); toggleMenu(); }
   else if (a === 'restart') jump(G.night);
   else if (a === 'jump') jump(Number(b.dataset.n));
   else if (a === 'savequit'){ save(); menuOpen = false; startScreen(); }
@@ -594,7 +626,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* test hook for automated checks */
-window.__almost = {get time(){ return timeUsed; }, get st(){ return st; }, get G(){ return G; }, jump, playEnding:k => { runId++; return playEnding(k).catch(() => {}); }, set fastTest(v){ G.fast = v; }};
+window.__almost = {get time(){ return timeUsed; }, get st(){ return st; }, get G(){ return G; }, jump, playEnding:k => { runId++; return playEnding(k).catch(() => {}); }, set fastTest(v){ S.fast = v; }, get S(){ return S; }};
 
 startScreen();
 })();

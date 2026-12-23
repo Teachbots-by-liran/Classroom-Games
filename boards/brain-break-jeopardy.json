@@ -1,0 +1,58 @@
+{
+  "title": "Brain Break Jeopardy",
+  "timerSeconds": 30,
+  "dailyDouble": "random",
+  "categories": [
+    {
+      "name": "Movies & Series",
+      "questions": [
+        { "question": "In 'Stranger Things', what is the name of the girl with powers?", "answer": "Eleven", "explain": "Her name comes from the number tattooed on her arm: 011." },
+        { "question": "Which movie is this line from?", "quote": "To infinity and beyond!", "answer": "Toy Story", "explain": "Buzz Lightyear says it." },
+        { "question": "Which movie series has a tree character who only says \"I am Groot\"?", "choices": ["Star Wars", "Guardians of the Galaxy", "Harry Potter", "Shrek"], "answer": "Guardians of the Galaxy" },
+        { "question": "In the series 'Wednesday', what is the name of the hand that helps her?", "answer": "Thing" },
+        { "question": "'Barbie' came out on the same day as which other big 2023 film?", "answer": "Oppenheimer", "explain": "People called the double release \"Barbenheimer\"." }
+      ]
+    },
+    {
+      "name": "Finish the Idiom",
+      "questions": [
+        { "question": "COMPLETE THE IDIOM.\nThat test was a piece of ___.", "answer": "cake", "explain": "a piece of cake = very easy" },
+        { "question": "Before a show, someone tells you \"Break a leg!\" What do they mean?", "choices": ["Good luck!", "Be careful!", "Go away!", "Hurry up!"], "answer": "Good luck!" },
+        { "question": "COMPLETE THE IDIOM.\nTake an umbrella. It's raining cats and ___.", "answer": "dogs", "explain": "raining cats and dogs = raining very hard" },
+        { "question": "If you \"spill the beans\", what do you do?", "choices": ["Tell a secret", "Make a mess", "Cook dinner", "Lose money"], "answer": "Tell a secret" },
+        { "question": "COMPLETE THE IDIOM.\nNobody talked about the problem. It was the elephant in the ___.", "answer": "room", "explain": "the elephant in the room = a big problem everyone ignores" }
+      ]
+    },
+    {
+      "name": "Riddles",
+      "questions": [
+        { "question": "What has hands but can't clap?", "answer": "A clock" },
+        { "question": "What gets wetter the more it dries?", "answer": "A towel" },
+        { "question": "What has keys but can't open a single lock?", "answer": "A piano (or a keyboard)" },
+        { "question": "What can you catch but not throw?", "choices": ["A cold", "A ball", "A frisbee", "A stone"], "answer": "A cold" },
+        { "question": "The more you take, the more you leave behind. What are they?", "answer": "Footsteps" }
+      ]
+    },
+    {
+      "name": "Weird but True",
+      "questions": [
+        { "question": "What is the biggest animal that has ever lived on Earth?", "choices": ["Blue whale", "African elephant", "T. rex", "Giraffe"], "answer": "Blue whale" },
+        { "question": "TRUE OR FALSE?\nAn octopus has three hearts.", "answer": "True", "explain": "Two hearts pump blood to the gills, one to the rest of the body." },
+        { "question": "What is the tallest building in the world?", "choices": ["Burj Khalifa", "Empire State Building", "Shanghai Tower", "One World Trade Center"], "answer": "Burj Khalifa", "explain": "It's in Dubai and it's 828 meters tall." },
+        { "question": "Which sweet food can stay good to eat for thousands of years?", "answer": "Honey", "explain": "Honey was found in ancient Egyptian tombs." },
+        { "question": "TRUE OR FALSE?\nBananas are berries, but strawberries are not.", "answer": "True", "explain": "Scientists define berries by how the fruit grows, not by size or name." }
+      ]
+    },
+    {
+      "name": "World Food",
+      "questions": [
+        { "question": "Which country is famous for pizza and pasta?", "answer": "Italy" },
+        { "question": "What is the main ingredient in guacamole?", "choices": ["Avocado", "Peas", "Cucumber", "Lime"], "answer": "Avocado", "explain": "Guacamole comes from Mexico." },
+        { "question": "Which country gave the world K-pop and kimchi?", "answer": "South Korea" },
+        { "question": "Which spice gives curry its yellow color?", "choices": ["Turmeric", "Cinnamon", "Paprika", "Black pepper"], "answer": "Turmeric" },
+        { "question": "In Spain, what do you call small plates of food shared with friends?", "answer": "Tapas" }
+      ]
+    }
+  ],
+  "final": { "category": "Trick Question", "question": "How many months of the year have 28 days?", "answer": "All 12" }
+}

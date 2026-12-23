@@ -11,7 +11,7 @@
 }
 html, body{margin:0; height:100%; background:#000; overflow:hidden;}
 body{font-family:Verdana, Tahoma, "DejaVu Sans", sans-serif; color:var(--ink);}
-#stage{position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center; overflow:hidden; background:#000;}
+#stage{position:fixed; left:0; top:0; width:1280px; height:720px; transform-origin:0 0; overflow:hidden; background:#000;}
 button{font:inherit; cursor:pointer;}
 .small{font-size:14px; color:var(--muted);}
 .center{text-align:center;}
@@ -252,7 +252,7 @@ button{font:inherit; cursor:pointer;}
 @keyframes slideup{from{transform:translateY(40px); opacity:0;} to{transform:none; opacity:1;}}
 
 /* the old screen: faint scanlines and curved-glass shade */
-#crt{position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center; pointer-events:none; z-index:10;
+#crt{position:fixed; left:0; top:0; width:1280px; height:720px; transform-origin:0 0; pointer-events:none; z-index:10;
   background:
     radial-gradient(ellipse at center, transparent 72%, rgba(0,0,0,.24) 100%),
     repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 1px, transparent 1px 3px);}
@@ -278,3 +278,12 @@ button{font:inherit; cursor:pointer;}
 .slot .small{font-size:13px;}
 .slot:hover{background:#f3f4ff;}
 .slot.on{border:2px solid var(--bar1); background:#eef0ff; padding:9px 11px;}
+
+/* phones: ask for landscape, hide keyboard hints, hide full screen where the phone can't do it (iPhone) */
+#rotate{display:none; position:fixed; inset:0; z-index:50; background:#0d0f2a; color:#e9e6f2;
+  flex-direction:column; align-items:center; justify-content:center; gap:18px; font-size:22px; text-align:center; padding:30px;}
+#rotate .rphone{font-size:64px; animation:turn 2.4s ease-in-out infinite;}
+@keyframes turn{0%,30%{transform:rotate(0)} 60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (pointer:coarse){ #rotate{display:flex;} }
+@media (pointer:coarse){ .keys{display:none;} }
+.nofs [data-a="full"]{display:none;}

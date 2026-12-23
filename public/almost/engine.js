@@ -39,8 +39,10 @@ const plain = s => String(s).replace(/\{you\}/g, you());
 
 /* ---------- the stage always fits the screen ---------- */
 function fit(){
-  const k = Math.min(innerWidth / 1280, innerHeight / 720);
-  stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+  // phones: read the real visible size, and scale from the top-left corner so nothing spills off the page
+  const W = document.documentElement.clientWidth || innerWidth, H = document.documentElement.clientHeight || innerHeight;
+  const k = Math.min(W / 1280, H / 720);
+  stage.style.transform = `translate(${(W - 1280 * k) / 2}px, ${(H - 720 * k) / 2}px) scale(${k})`;
   const crt = document.getElementById('crt'); if (crt) crt.style.transform = stage.style.transform;
 }
 addEventListener('resize', fit); fit();
@@ -563,6 +565,13 @@ function toggleMenu(){
 }
 function setPauseBadge(){ const b = $('.pausebadge'); if (b) b.hidden = !paused || menuOpen; }
 function togglePause(){ if (!$('#desk') || menuOpen) return; paused = !paused; setPauseBadge(); }
+// phones: hold the story while the phone is upright (the "turn sideways" screen covers it), carry on when turned back
+const upright = matchMedia('(orientation:portrait) and (pointer:coarse)');
+let heldUpright = false;
+upright.addEventListener('change', () => {
+  if (upright.matches && !paused && !menuOpen){ paused = heldUpright = true; }
+  else if (!upright.matches && heldUpright){ heldUpright = false; paused = false; }
+});
 function toggleMute(){
   S.muted = !S.muted; save();
   const b = $('.tbtn[data-a="mute"]'); if (b) b.textContent = S.muted ? '🔇' : '🔊';

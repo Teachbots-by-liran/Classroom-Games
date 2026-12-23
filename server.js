@@ -123,6 +123,7 @@ app.get('/codenames', (req, res) => res.sendFile(path.join(__dirname, 'public', 
 app.get('/setup',     (req, res) => res.sendFile(path.join(__dirname, 'public', 'setup.html')));
 app.get('/spymaster', (req, res) => res.sendFile(path.join(__dirname, 'public', 'spymaster.html')));
 app.get('/jeopardy',  (req, res) => res.sendFile(path.join(__dirname, 'public', 'jeopardy.html')));
+app.get('/almost',    (req, res) => res.sendFile(path.join(__dirname, 'public', 'almost.html')));
 app.get('/maya',      (req, res) => res.sendFile(path.join(__dirname, 'public', 'maya.html')));
 app.get('/maya/teams', (req, res) => res.sendFile(path.join(__dirname, 'public', 'maya-teams.html')));
 app.get('/maya/live',(req, res) => res.sendFile(path.join(__dirname, 'public', 'maya-host.html')));

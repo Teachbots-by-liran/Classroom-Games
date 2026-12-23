@@ -7,7 +7,7 @@
   ],
   "routes": [
     { "src": "/", "dest": "/server.js" },
-    { "src": "/(codenames|setup|spymaster|jeopardy|maya|play)/?", "dest": "/server.js" },
+    { "src": "/(codenames|setup|spymaster|jeopardy|maya|almost|play)/?", "dest": "/server.js" },
     { "src": "/maya/(live|teams)/?", "dest": "/server.js" },
     { "src": "/api/(.*)", "dest": "/server.js" },
     { "src": "/boards/(.*)", "dest": "/boards/$1" },
